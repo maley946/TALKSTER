@@ -1,6 +1,8 @@
+
 "use client";
+
 import Link from "next/link";
-import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="welcome">
@@ -56,18 +58,7 @@ export default function Home() {
         <span>CONNECT. TALK. SHARE.</span>
       </footer>
 
-      <style jsx global>{`
-        * {
-          box-sizing: border-box;
-        }
-
-        body {
-          margin: 0;
-          background: #090b10;
-          color: #fff;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
+      <style jsx>{`
         .welcome {
           min-height: 100vh;
           padding: 0 7%;
@@ -80,6 +71,8 @@ export default function Home() {
               transparent 48%
             ),
             #090b10;
+          color: #fff;
+          font-family: Arial, Helvetica, sans-serif;
         }
 
         .topbar {
