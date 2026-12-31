@@ -1,262 +1,144 @@
 
-"use client";
+:root {
+  color-scheme: dark;
+  --background: #090d16;
+  --surface: #111827;
+  --surface-hover: #182235;
+  --foreground: #ffffff;
+  --muted: #9ca8bb;
+  --brand: #3978f6;
+  --brand-hover: #2865df;
+  --border: #263247;
+  --danger: #ef4444;
+  --radius: 14px;
+}
 
-import Link from "next/link";
+* {
+  box-sizing: border-box;
+}
 
-export default function Home() {
-  return (
-    <main className="welcome">
-      <header className="topbar">
-        <Link href="/" className="brand">
-          <span className="brand-icon">T</span>
-          TALKSTER
-        </Link>
+html {
+  min-height: 100%;
+  background: var(--background);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
 
-        <Link href="/login" className="login-link">
-          Log in
-        </Link>
-      </header>
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
 
-      <section className="hero">
-        <div className="eyebrow">
-          <span className="live-dot" />
-          A NEW WAY TO CONNECT
-        </div>
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
 
-        <h1>
-          Your voice.
-          <br />
-          Your world.
-          <br />
-          <span>Your conversation.</span>
-        </h1>
+button {
+  min-height: 44px;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+}
 
-        <p className="description">
-          Find your people, share your perspective,
-          and discover conversations worth having.
-          Your next connection starts here.
-        </p>
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 
-        <div className="actions">
-          <Link href="/signup" className="primary-button">
-            Create your account <span>↗</span>
-          </Link>
+a,
+a:visited,
+a:hover,
+a:active {
+  color: inherit;
+  text-decoration: none;
+}
 
-          <Link href="/login" className="secondary-button">
-            I already have an account
-          </Link>
-        </div>
+a {
+  -webkit-tap-highlight-color: transparent;
+}
 
-        <div className="bottom-note">
-          <span>01</span>
-          <span>PEOPLE FIRST. CONVERSATIONS ALWAYS.</span>
-        </div>
-      </section>
+input,
+textarea,
+select {
+  width: 100%;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  outline: none;
+}
 
-      <footer>
-        <span>© 2026 TALKSTER</span>
-        <span>CONNECT. TALK. SHARE.</span>
-      </footer>
+input,
+select {
+  min-height: 52px;
+  padding: 0 15px;
+  font-size: 16px;
+}
 
-      <style jsx>{`
-        .welcome {
-          min-height: 100vh;
-          padding: 0 7%;
-          display: flex;
-          flex-direction: column;
-          background:
-            radial-gradient(
-              ellipse at 75% 45%,
-              rgba(37, 99, 235, 0.16),
-              transparent 48%
-            ),
-            #090b10;
-          color: #fff;
-          font-family: Arial, Helvetica, sans-serif;
-        }
+textarea {
+  min-height: 100px;
+  padding: 14px 15px;
+  font-size: 16px;
+  resize: vertical;
+}
 
-        .topbar {
-          height: 90px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid #242833;
-        }
+input::placeholder,
+textarea::placeholder {
+  color: #8290a5;
+  opacity: 1;
+}
 
-        .brand {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-          color: white;
-          text-decoration: none;
-          font-size: 19px;
-          font-weight: 800;
-          letter-spacing: 1.5px;
-        }
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--brand);
+}
 
-        .brand-icon {
-          width: 34px;
-          height: 34px;
-          display: grid;
-          place-items: center;
-          border-radius: 11px;
-          background: #2563eb;
-          font-size: 21px;
-        }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
 
-        .login-link {
-          color: #d5d9e2;
-          text-decoration: none;
-          font-size: 14px;
-          font-weight: 600;
-        }
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
 
-        .hero {
-          width: 100%;
-          max-width: 850px;
-          margin: auto;
-          padding: 75px 0;
-        }
+svg {
+  flex-shrink: 0;
+}
 
-        .eyebrow {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          color: #91a5cb;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 2px;
-          margin-bottom: 30px;
-        }
+* {
+  -webkit-tap-highlight-color: transparent;
+}
 
-        .live-dot {
-          width: 7px;
-          height: 7px;
-          background: #3981ff;
-          border-radius: 50%;
-        }
+::selection {
+  background: rgba(57, 120, 246, 0.35);
+  color: white;
+}
 
-        h1 {
-          margin: 0;
-          font-size: clamp(48px, 8vw, 88px);
-          line-height: 1.04;
-          letter-spacing: -5px;
-          font-weight: 800;
-        }
-
-        h1 span {
-          color: #4786ff;
-        }
-
-        .description {
-          max-width: 480px;
-          margin: 27px 0 34px;
-          color: #a5adbd;
-          font-size: 17px;
-          line-height: 1.8;
-        }
-
-        .actions {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 20px;
-        }
-
-        .primary-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 24px;
-          padding: 17px 21px;
-          background: #2563eb;
-          color: white;
-          border-radius: 8px;
-          text-decoration: none;
-          font-size: 14px;
-          font-weight: 700;
-        }
-
-        .primary-button span {
-          font-size: 19px;
-        }
-
-        .secondary-button {
-          color: #d2d8e4;
-          text-decoration: none;
-          font-size: 13px;
-        }
-
-        .bottom-note {
-          display: flex;
-          gap: 15px;
-          align-items: center;
-          margin-top: 75px;
-          color: #69758a;
-          font-size: 10px;
-          letter-spacing: 1.5px;
-        }
-
-        .bottom-note span:first-child {
-          color: #4786ff;
-          font-weight: 800;
-        }
-
-        footer {
-          min-height: 65px;
-          border-top: 1px solid #242833;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          color: #69758a;
-          font-size: 10px;
-          letter-spacing: 1.2px;
-        }
-
-        @media (max-width: 600px) {
-          .welcome {
-            padding: 0 23px;
-          }
-
-          .topbar {
-            height: 72px;
-          }
-
-          .hero {
-            padding: 65px 0;
-          }
-
-          h1 {
-            font-size: 51px;
-            letter-spacing: -2.8px;
-          }
-
-          .description {
-            font-size: 15px;
-          }
-
-          .actions {
-            align-items: stretch;
-            flex-direction: column;
-          }
-
-          .primary-button {
-            justify-content: space-between;
-          }
-
-          .secondary-button {
-            padding: 10px 0;
-          }
-
-          .bottom-note {
-            margin-top: 55px;
-            font-size: 8px;
-          }
-
-          footer {
-            font-size: 8px;
-          }
-        }
-      `}</style>
-    </main>
-  );
+@media (max-width: 600px) {
+  body {
+    font-size: 16px;
+  }
 }
