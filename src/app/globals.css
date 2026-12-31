@@ -1,144 +1,331 @@
 
-:root {
-  color-scheme: dark;
-  --background: #090d16;
-  --surface: #111827;
-  --surface-hover: #182235;
-  --foreground: #ffffff;
-  --muted: #9ca8bb;
-  --brand: #3978f6;
-  --brand-hover: #2865df;
-  --border: #263247;
-  --danger: #ef4444;
-  --radius: 14px;
-}
+"use client";
 
-* {
-  box-sizing: border-box;
-}
+import Link from "next/link";
 
-html {
-  min-height: 100%;
-  background: var(--background);
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-}
+export default function Home() {
+  return (
+    <main className="landing">
+      <header className="topbar">
+        <Link href="/" className="brand" aria-label="Talkster home">
+          <svg
+            className="brand-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8 11h8M8 14h5"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>Talkster</span>
+        </Link>
 
-body {
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
+        <Link href="/login" className="login-button">
+          Log in
+        </Link>
+      </header>
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+      <section className="hero">
+        <div className="hero-content">
+          <div className="eyebrow">
+            <span className="eyebrow-dot" />
+            A new space for connection
+          </div>
 
-button {
-  min-height: 44px;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-}
+          <h1>
+            Your voice.
+            <br />
+            Your world.
+            <br />
+            <span>Your conversation.</span>
+          </h1>
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
+          <p className="description">
+            Find your people, share your perspective, and discover
+            conversations worth having. Your next connection starts here.
+          </p>
 
-a,
-a:visited,
-a:hover,
-a:active {
-  color: inherit;
-  text-decoration: none;
-}
+          <div className="actions">
+            <Link href="/signup" className="primary-button">
+              <span>Create your account</span>
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 12h14M13 6l6 6-6 6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Link>
 
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+            <Link href="/login" className="secondary-button">
+              I already have an account
+            </Link>
+          </div>
 
-input,
-textarea,
-select {
-  width: 100%;
-  color: var(--foreground);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  outline: none;
-}
+          <p className="small-note">
+            Made for real conversations and meaningful connections.
+          </p>
+        </div>
+      </section>
 
-input,
-select {
-  min-height: 52px;
-  padding: 0 15px;
-  font-size: 16px;
-}
+      <footer className="footer">
+        <span>Talkster</span>
+        <span>Connect. Talk. Share.</span>
+      </footer>
 
-textarea {
-  min-height: 100px;
-  padding: 14px 15px;
-  font-size: 16px;
-  resize: vertical;
-}
+      <style jsx>{`
+        .landing {
+          min-height: 100vh;
+          min-height: 100svh;
+          display: flex;
+          flex-direction: column;
+          padding: 0 7%;
+          overflow: hidden;
+          background:
+            radial-gradient(
+              ellipse at 75% 35%,
+              rgba(44, 91, 180, 0.16),
+              transparent 48%
+            ),
+            #090d16;
+          color: #fff;
+        }
 
-input::placeholder,
-textarea::placeholder {
-  color: #8290a5;
-  opacity: 1;
-}
+        .topbar {
+          width: 100%;
+          max-width: 1240px;
+          min-height: 86px;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
 
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--brand);
-}
+        .brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          color: #fff;
+          text-decoration: none;
+          font-size: 23px;
+          font-weight: 750;
+          letter-spacing: -0.8px;
+        }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 3px;
-}
+        .brand-icon {
+          width: 29px;
+          height: 29px;
+          color: #5790ff;
+        }
 
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
+        .login-button {
+          min-height: 42px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 10px 19px;
+          border: 1px solid #35445f;
+          border-radius: 999px;
+          color: #fff;
+          background: rgba(255, 255, 255, 0.04);
+          font-size: 14px;
+          font-weight: 650;
+          text-decoration: none;
+          transition: background 0.2s ease, border-color 0.2s ease;
+        }
 
-svg {
-  flex-shrink: 0;
-}
+        .login-button:hover {
+          background: rgba(255, 255, 255, 0.1);
+          border-color: #6b8fce;
+        }
 
-* {
-  -webkit-tap-highlight-color: transparent;
-}
+        .hero {
+          width: 100%;
+          max-width: 1240px;
+          flex: 1;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          padding: 85px 0 100px;
+        }
 
-::selection {
-  background: rgba(57, 120, 246, 0.35);
-  color: white;
-}
+        .hero-content {
+          width: 100%;
+          max-width: 720px;
+        }
 
-@media (max-width: 600px) {
-  body {
-    font-size: 16px;
-  }
+        .eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          margin-bottom: 25px;
+          color: #aebbd0;
+          font-size: 13px;
+          font-weight: 600;
+          letter-spacing: 0.3px;
+        }
+
+        .eyebrow-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #5790ff;
+          box-shadow: 0 0 14px rgba(87, 144, 255, 0.8);
+        }
+
+        h1 {
+          margin: 0;
+          color: #fff;
+          font-size: clamp(48px, 7.5vw, 82px);
+          line-height: 1.04;
+          letter-spacing: -4px;
+          font-weight: 800;
+        }
+
+        h1 span {
+          color: #6d9cff;
+        }
+
+        .description {
+          max-width: 530px;
+          margin: 27px 0 34px;
+          color: #aab5c7;
+          font-size: 17px;
+          line-height: 1.75;
+        }
+
+        .actions {
+          width: 100%;
+          max-width: 390px;
+          display: flex;
+          flex-direction: column;
+          gap: 13px;
+        }
+
+        .primary-button,
+        .secondary-button {
+          width: 100%;
+          min-height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          padding: 14px 20px;
+          border-radius: 14px;
+          font-size: 16px;
+          font-weight: 700;
+          text-align: center;
+          text-decoration: none;
+          transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .primary-button {
+          color: #fff;
+          background: #3978f6;
+          border: 1px solid #3978f6;
+        }
+
+        .primary-button:hover {
+          background: #2865df;
+          transform: translateY(-1px);
+        }
+
+        .secondary-button {
+          color: #e7edf8;
+          background: rgba(255, 255, 255, 0.045);
+          border: 1px solid #344157;
+        }
+
+        .secondary-button:hover {
+          background: rgba(255, 255, 255, 0.09);
+        }
+
+        .small-note {
+          margin-top: 22px;
+          color: #718097;
+          font-size: 12px;
+        }
+
+        .footer {
+          width: 100%;
+          max-width: 1240px;
+          min-height: 65px;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          border-top: 1px solid rgba(255, 255, 255, 0.07);
+          color: #718097;
+          font-size: 12px;
+        }
+
+        .footer span:first-child {
+          color: #aab5c7;
+          font-weight: 700;
+        }
+
+        @media (max-width: 600px) {
+          .landing {
+            padding: 0 22px;
+          }
+
+          .topbar {
+            min-height: 74px;
+          }
+
+          .brand {
+            font-size: 21px;
+          }
+
+          .hero {
+            padding: 75px 0 85px;
+          }
+
+          .eyebrow {
+            margin-bottom: 22px;
+          }
+
+          h1 {
+            font-size: clamp(45px, 12vw, 61px);
+            letter-spacing: -2.8px;
+          }
+
+          .description {
+            margin: 23px 0 30px;
+            font-size: 16px;
+          }
+
+          .actions {
+            max-width: none;
+          }
+
+          .footer {
+            min-height: 60px;
+            font-size: 11px;
+          }
+        }
+      `}</style>
+    </main>
+  );
 }
