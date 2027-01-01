@@ -1,49 +1,95 @@
-import { Bell, MessageCircle, Heart, Share2, Bookmark, Home, Search, SquarePlus, Play, User } from "lucide-react";
+'use client'
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useRouter } from 'next/navigation'
+import { Bell, MessageCircle, Heart, Share2, Bookmark, Home, Search, SquarePlus, Play, User } from 'lucide-react'
 
 export default function HomePage() {
+  const [profile, setProfile] = useState<any>(null)
+  const [posts, setPosts] = useState<any[]>([])
+  const router = useRouter()
+
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return router.push('/auth')
+
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+
+      if (!profileData) return router.push('/auth')
+      if (!profileData.age) return router.push('/age')
+
+      setProfile(profileData)
+
+      const { data: postsData } = await supabase
+        .from('posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (postsData) setPosts(postsData)
+    }
+    load()
+  }, [])
+
+  async function logout() {
+    await supabase.auth.signOut()
+    router.push('/auth')
+  }
+
+  if (!profile) return <div className="auth-page"><p>Loading Talkster...</p></div>
+
   return (
     <main className="app">
       <header className="topbar">
         <div className="logo">Talk<span>ster</span></div>
-        <div style={{ display: "flex", gap: 20 }}>
+        <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
           <Bell />
           <MessageCircle />
+          <button onClick={logout} style={{background:'none',border:0,color:'#a855f7',fontWeight:700}}>Logout</button>
         </div>
       </header>
 
       <section className="stories">
-        {["You", "Ada", "Tunde", "Zainab", "Kelechi", "Fatima"].map((name) => (
-          <div className="story" key={name}>
-            <div className="avatar">{name[0]}</div>
-            {name}
-          </div>
-        ))}
+        <div className="story">
+          <div className="avatar">{profile.username?.[0]?.toUpperCase() || 'Y'}</div>
+          You
+        </div>
       </section>
 
-      <article className="post">
-        <div className="post-head">
-          <div className="post-avatar">A</div>
-          <div>
-            <b>Adaeze</b>
-            <div className="grey">@adaeze · Lagos</div>
+      {posts.length === 0 ? (
+        <div style={{padding:30,textAlign:'center'}}>
+          <h2>Welcome, @{profile.username}</h2>
+          <p className="grey" style={{marginTop:10}}>No posts yet. Real posts go show here when people create am.</p>
+        </div>
+      ) : posts.map((post) => (
+        <article className="post" key={post.id}>
+          <div className="post-head">
+            <div className="post-avatar">{post.username?.[0]?.toUpperCase() || 'T'}</div>
+            <div>
+              <b>@{post.username || 'talkster'}</b>
+              <div className="grey">{new Date(post.created_at).toLocaleDateString()}</div>
+            </div>
           </div>
-        </div>
-        <div className="post-img">Welcome to Talkster</div>
-        <div className="actions">
-          <Heart /><MessageCircle /><Share2 />
-          <span style={{ marginLeft: "auto" }}><Bookmark /></span>
-        </div>
-        <b>128 likes</b>
-        <p><b>@adaeze</b> Every voice starts a connection.</p>
-      </article>
+          {post.image_url && <img src={post.image_url} style={{width:'100%'}} />}
+          <div className="actions">
+            <Heart /><MessageCircle /><Share2 />
+            <span style={{ marginLeft: 'auto' }}><Bookmark /></span>
+          </div>
+          <p>{post.caption}</p>
+        </article>
+      ))}
 
       <nav className="bottom-nav">
         <a className="nav-item active" href="/"><Home />Home</a>
-        <a className="nav-item" href="/explore"><Search />Explore</a>
-        <a className="nav-item" href="/create"><SquarePlus />Create</a>
-        <a className="nav-item" href="/reels"><Play />Reels</a>
-        <a className="nav-item" href="/profile"><User />Profile</a>
+        <a className="nav-item" href="/"><Search />Explore</a>
+        <a className="nav-item" href="/"><SquarePlus />Create</a>
+        <a className="nav-item" href="/"><Play />Reels</a>
+        <a className="nav-item" href="/home"><User />Profile</a>
       </nav>
     </main>
-  );
+  )
 }
