@@ -11,7 +11,7 @@ export default function Auth() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  async function handleSubmit(e: any) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setLoading(true)
     try {
@@ -24,8 +24,8 @@ export default function Auth() {
           })
           if (profileError) throw profileError
         }
-        router.push(data.session ? '/age' : '/auth')
-        if (!data.session) { alert('Account created. Now login.'); setMode('login') }
+        if (data.session) router.push('/age')
+        else { alert('Account created. Now login.'); setMode('login') }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
@@ -39,11 +39,11 @@ export default function Auth() {
         }
         router.push('/')
       }
-    } catch (err: any) { alert(err.message) }
+    } catch (err) { alert(err.message) }
     setLoading(false)
   }
 
-  const input: any = {
+  const input = {
     width: '100%', padding: '16px 18px', borderRadius: 16,
     border: '2px solid #f3e8ff', background: '#faf5ff',
     fontSize: 16, outline: 'none', boxSizing: 'border-box',
