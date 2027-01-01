@@ -10,19 +10,21 @@ import BottomNav from "./BottomNav";
 export default function HomePage() {
   const router = useRouter();
 
-  const [people, setPeople] = useState([]);
+  const [people, setPeople] = useState<any[]>([]);
   const [index, setIndex] = useState(0);
-  const [me, setMe] = useState(null);
+  const [me, setMe] = useState<any>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
     let active = true;
+    let redirecting = false;
 
     async function load() {
       try {
         const { data: auth, error } = await supabase.auth.getUser();
 
         if (error || !auth?.user) {
+          redirecting = true;
           router.replace("/auth");
           return;
         }
@@ -43,7 +45,9 @@ export default function HomePage() {
       } catch (error) {
         console.error("TALK STER loading error:", error);
       } finally {
-        if (active) setCheckingAuth(false);
+        if (active && !redirecting) {
+          setCheckingAuth(false);
+        }
       }
     }
 
@@ -76,10 +80,10 @@ export default function HomePage() {
   const current = others[index];
   const match = others[index + 1];
 
-  const nameOf = (p) =>
+  const nameOf = (p: any) =>
     p?.name || p?.full_name || p?.username || "User";
 
-  const photoOf = (p) =>
+  const photoOf = (p: any) =>
     p?.avatar_url || p?.photo_url || p?.profile_pic || "";
 
   return (
