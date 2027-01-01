@@ -52,8 +52,8 @@ export default function HomePage() {
     <main style={{minHeight:'100vh',background:'linear-gradient(180deg,#faf5ff,#fff)',fontFamily:'sans-serif',padding:20,boxSizing:'border-box'}}>
       <div style={{maxWidth:600,margin:'0 auto'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-          <h1 style={{fontSize:34,fontWeight:900,margin:0}}>
-            <span style={{background:'linear-gradient(90deg,#a855f7,#ec4899)',WebkitBackgroundClip:'text',color:'transparent'}}>Home</span>
+          <h1 style={{fontSize:34,fontWeight:900,margin:0,color:'#111'}}>
+            Home <span style={{fontSize:14,color:'#a855f7'}}>v2</span>
           </h1>
           <button onClick={() => router.push('/create')}
             style={{padding:'12px 20px',borderRadius:14,border:0,color:'#fff',fontWeight:800,fontSize:15,background:'linear-gradient(90deg,#a855f7,#ec4899)',cursor:'pointer'}}>
