@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
-import { Bell, MessageCircle, Heart, Share2, Home, Search, Plus, User } from 'lucide-react'
+import { Bell, Heart, X, MessageCircle, Play, MapPin, User, Compass } from 'lucide-react'
 
 export default function HomePage() {
   const [profile, setProfile] = useState<any>(null)
-  const [posts, setPosts] = useState<any[]>([])
-  const [tab, setTab] = useState('discover')
+  const [people, setPeople] = useState<any[]>([])
+  const [index, setIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
@@ -26,14 +26,20 @@ export default function HomePage() {
 
       setProfile(profileData)
 
-      const { data: postData } = await supabase
-        .from('posts').select('*').order('created_at', { ascending: false })
+      const { data: peopleData } = await supabase
+        .from('profiles').select('*').neq('id', user.id).limit(20)
 
-      setPosts(postData || [])
+      setPeople(peopleData || [])
       setLoading(false)
     }
     load()
   }, [router])
+
+  const person = people[index]
+
+  function next() {
+    setIndex(i => i + 1)
+  }
 
   if (loading) {
     return (
@@ -44,77 +50,97 @@ export default function HomePage() {
   }
 
   return (
-    <main style={{minHeight:'100vh',background:'linear-gradient(180deg,#faf5ff,#fff)',fontFamily:'sans-serif',padding:'20px 20px 90px',boxSizing:'border-box'}}>
-      <div style={{maxWidth:600,margin:'0 auto'}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-          <h1 style={{fontSize:34,fontWeight:900,margin:0,color:'#111'}}>
-            Home <span style={{fontSize:14,color:'#a855f7'}}>v2</span>
-          </h1>
-          <div style={{display:'flex',gap:14,alignItems:'center'}}>
-            <Bell size={24} color="#7e22ce" />
-            <button onClick={() => router.push('/create')}
-              style={{padding:'12px 20px',borderRadius:14,border:0,color:'#fff',fontWeight:800,fontSize:15,background:'linear-gradient(90deg,#a855f7,#ec4899)',cursor:'pointer'}}>
-              + Create
-            </button>
+    <main style={{minHeight:'100vh',background:'#fff',fontFamily:'sans-serif',padding:'18px 18px 100px',boxSizing:'border-box'}}>
+      <div style={{maxWidth:520,margin:'0 auto'}}>
+
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <div style={{width:42,height:42,borderRadius:13,background:'linear-gradient(135deg,#ec4899,#7c3aed,#1e3a8a)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontSize:26,fontWeight:900}}>T</div>
+            <div>
+              <p style={{margin:0,fontSize:26,fontWeight:900,color:'#111',lineHeight:1}}>talkster</p>
+              <p style={{margin:'3px 0 0',fontSize:11,color:'#6b7280'}}>Dating, Communication, Videos, Connect</p>
+            </div>
+          </div>
+          <div style={{position:'relative'}}>
+            <Bell size={27} color="#111" />
+            <span style={{position:'absolute',top:-4,right:-4,width:11,height:11,borderRadius:'50%',background:'#ec4899',border:'2px solid #fff'}}></span>
           </div>
         </div>
 
-        {profile && (
-          <div style={{background:'#fff',border:'2px solid #f3e8ff',borderRadius:20,padding:18,marginBottom:20}}>
-            <p style={{margin:0,fontWeight:800,fontSize:18,color:'#111'}}>
-              {profile.username ? '@' + profile.username : 'Welcome'}
-            </p>
-            {profile.location && (
-              <p style={{margin:'6px 0 0',color:'#6b7280'}}>{profile.location}</p>
-            )}
-          </div>
-        )}
+        <h1 style={{fontSize:30,fontWeight:900,margin:'0 0 16px',color:'#111'}}>Discover</h1>
 
-        <div style={{display:'flex',gap:10,marginBottom:20}}>
-          <button onClick={() => setTab('following')}
-            style={{flex:1,padding:13,borderRadius:14,border:0,fontWeight:800,cursor:'pointer',background:tab==='following'?'linear-gradient(90deg,#a855f7,#ec4899)':'#f3e8ff',color:tab==='following'?'#fff':'#7e22ce'}}>
-            Following
-          </button>
-          <button onClick={() => setTab('discover')}
-            style={{flex:1,padding:13,borderRadius:14,border:0,fontWeight:800,cursor:'pointer',background:tab==='discover'?'linear-gradient(90deg,#a855f7,#ec4899)':'#f3e8ff',color:tab==='discover'?'#fff':'#7e22ce'}}>
-            Discover
-          </button>
-        </div>
-
-        {posts.length === 0 ? (
-          <div style={{background:'#fff',border:'2px solid #f3e8ff',borderRadius:20,padding:28,textAlign:'center'}}>
-            <p style={{margin:0,fontWeight:800,fontSize:18,color:'#111'}}>No posts yet</p>
-            <p style={{color:'#6b7280'}}>Posts will appear here when people create them.</p>
-            <button onClick={() => router.push('/create')}
-              style={{padding:'13px 22px',borderRadius:14,border:0,color:'#fff',fontWeight:800,background:'linear-gradient(90deg,#a855f7,#ec4899)',cursor:'pointer'}}>
-              Create the first post
-            </button>
-          </div>
-        ) : (
-          posts.map(post => (
-            <div key={post.id} style={{background:'#fff',border:'2px solid #f3e8ff',borderRadius:20,padding:18,marginBottom:16}}>
-              {post.image_url && (
-                <img src={post.image_url} alt="" style={{width:'100%',borderRadius:14,marginBottom:12}} />
-              )}
-              <p style={{margin:0,color:'#111',lineHeight:1.5}}>
-                {post.content || post.caption || post.text || ''}
+        <div style={{display:'flex',gap:14,overflowX:'auto',paddingBottom:8,marginBottom:18}}>
+          {[profile, ...people].slice(0,8).map((p:any, i:number) => (
+            <div key={i} style={{textAlign:'center',flexShrink:0}}>
+              <div style={{width:64,height:64,borderRadius:'50%',padding:3,background:'linear-gradient(135deg,#ec4899,#7c3aed)',boxSizing:'border-box'}}>
+                {p?.avatar_url || p?.profile_pic ? (
+                  <img src={p.avatar_url || p.profile_pic} alt="" style={{width:'100%',height:'100%',borderRadius:'50%',objectFit:'cover'}} />
+                ) : (
+                  <div style={{width:'100%',height:'100%',borderRadius:'50%',background:'linear-gradient(135deg,#f9a8d4,#c4b5fd)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:900,fontSize:22}}>
+                    {(p?.username || '?').charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <p style={{margin:'6px 0 0',fontSize:12,color:'#374151',maxWidth:64,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+                {i === 0 ? 'You' : (p?.username || 'User')}
               </p>
-              <div style={{display:'flex',gap:20,marginTop:14,color:'#7e22ce'}}>
-                <Heart size={22} />
-                <MessageCircle size={22} />
-                <Share2 size={22} />
+            </div>
+          ))}
+        </div>
+
+        {person ? (
+          <div>
+            <div style={{position:'relative',borderRadius:28,overflow:'hidden',height:520,background:'linear-gradient(160deg,#ec4899,#7c3aed,#1e3a8a)'}}>
+              {(person.avatar_url || person.profile_pic) && (
+                <img src={person.avatar_url || person.profile_pic} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} />
+              )}
+              <div style={{position:'absolute',left:0,right:0,bottom:0,padding:24,background:'linear-gradient(transparent,rgba(0,0,0,0.75))',color:'#fff'}}>
+                <p style={{margin:0,fontSize:30,fontWeight:900}}>
+                  {person.username || 'User'}{person.age ? ', ' + person.age : ''}
+                </p>
+                <p style={{margin:'6px 0 0',display:'flex',alignItems:'center',gap:5,fontSize:15}}>
+                  <MapPin size={17} /> {person.location || 'Location not set'}
+                </p>
+                {person.bio && <p style={{margin:'8px 0 0',lineHeight:1.45}}>{person.bio}</p>}
               </div>
             </div>
-          ))
+
+            <div style={{display:'flex',justifyContent:'center',gap:22,marginTop:22}}>
+              <button onClick={next} style={{width:68,height:68,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <X size={32} color="#ef4444" />
+              </button>
+              <button onClick={next} style={{width:78,height:78,borderRadius:'50%',border:0,background:'linear-gradient(135deg,#ec4899,#7c3aed)',boxShadow:'0 10px 28px rgba(236,72,153,0.4)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <Heart size={36} color="#fff" fill="#fff" />
+              </button>
+              <button style={{width:68,height:68,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <MessageCircle size={30} color="#7c3aed" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{borderRadius:28,padding:'52px 24px',textAlign:'center',background:'linear-gradient(160deg,#fdf2f8,#ede9fe)'}}>
+            <p style={{margin:0,fontSize:24,fontWeight:900,color:'#111'}}>No more people to discover</p>
+            <p style={{color:'#6b7280',lineHeight:1.5}}>New people will appear here when they join talkster.</p>
+            <button onClick={() => setIndex(0)} style={{padding:'14px 24px',borderRadius:16,border:0,color:'#fff',fontWeight:800,background:'linear-gradient(90deg,#ec4899,#7c3aed)',cursor:'pointer'}}>
+              Start again
+            </button>
+          </div>
         )}
       </div>
 
-      <nav style={{position:'fixed',left:0,right:0,bottom:0,background:'#fff',borderTop:'2px solid #f3e8ff',display:'flex',justifyContent:'space-around',padding:'14px 0'}}>
-        <Home size={26} color="#a855f7" />
-        <Search size={26} color="#9ca3af" />
-        <Plus size={26} color="#9ca3af" onClick={() => router.push('/create')} />
-        <Bell size={26} color="#9ca3af" />
-        <User size={26} color="#9ca3af" />
+      <nav style={{position:'fixed',left:0,right:0,bottom:0,background:'#fff',borderTop:'1px solid #f3e8ff',display:'flex',justifyContent:'space-around',padding:'10px 4px 14px',zIndex:10}}>
+        {[
+          {icon:<Compass size={25} />, label:'Discover', active:true},
+          {icon:<MessageCircle size={25} />, label:'Messages', active:false},
+          {icon:<Play size={25} />, label:'Watch', active:false},
+          {icon:<MapPin size={25} />, label:'Connect', active:false},
+          {icon:<User size={25} />, label:'Profile', active:false},
+        ].map(item => (
+          <button key={item.label} style={{border:0,background:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,color:item.active?'#db2777':'#9ca3af',fontSize:11,fontWeight:item.active?800:600,fontFamily:'sans-serif'}}>
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
       </nav>
     </main>
   )
