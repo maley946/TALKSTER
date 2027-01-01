@@ -2,19 +2,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../../lib/supabase";
 
 export default function PublicProfilePage() {
   const params = useParams();
-  const id = params.id as string;
+  const router = useRouter();
+  const id = params.id;
 
-  const [profile, setProfile] = useState<any>(null);
-  const [posts, setPosts] = useState<any[]>([]);
-  const [me, setMe] = useState<any>(null);
+  const [profile, setProfile] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [me, setMe] = useState(null);
   const [following, setFollowing] = useState(false);
+  const [followers, setFollowers] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (id) loadProfile();
@@ -27,11 +31,17 @@ export default function PublicProfilePage() {
     const user = auth?.user;
     setMe(user);
 
-    const { data: person } = await supabase
+    const { data: person, error: profileError } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", id)
       .maybeSingle();
+
+    if (profileError || !person) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
 
     setProfile(person);
 
@@ -43,10 +53,23 @@ export default function PublicProfilePage() {
 
     setPosts(userPosts || []);
 
+    const { count: followerTotal } = await supabase
+      .from("follows")
+      .select("*", { count: "exact", head: true })
+      .eq("following_id", id);
+
+    const { count: followingTotal } = await supabase
+      .from("follows")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", id);
+
+    setFollowers(followerTotal || 0);
+    setFollowingCount(followingTotal || 0);
+
     if (user && user.id !== id) {
       const { data: follow } = await supabase
         .from("follows")
-        .select("id")
+        .select("following_id")
         .eq("follower_id", user.id)
         .eq("following_id", id)
         .maybeSingle();
@@ -58,7 +81,9 @@ export default function PublicProfilePage() {
   }
 
   async function toggleFollow() {
-    if (!me || me.id === id) return;
+    if (!me || busy) return;
+
+    setBusy(true);
 
     if (following) {
       const { error } = await supabase
@@ -67,7 +92,12 @@ export default function PublicProfilePage() {
         .eq("follower_id", me.id)
         .eq("following_id", id);
 
-      if (!error) setFollowing(false);
+      if (!error) {
+        setFollowing(false);
+        setFollowers((current) => Math.max(0, current - 1));
+      } else {
+        alert("Could not unfollow. Please try again.");
+      }
     } else {
       const { error } = await supabase
         .from("follows")
@@ -76,18 +106,35 @@ export default function PublicProfilePage() {
           following_id: id,
         });
 
-      if (!error) setFollowing(true);
+      if (!error) {
+        setFollowing(true);
+        setFollowers((current) => current + 1);
+      } else {
+        alert("Could not follow. Please try again.");
+      }
     }
+
+    setBusy(false);
   }
 
   if (loading) {
-    return <main style={{ padding: 30 }}>Loading profile...</main>;
+    return (
+      <main style={styles.page}>
+        <p style={styles.loading}>Loading profile...</p>
+      </main>
+    );
   }
 
   if (!profile) {
-    return <main style={{ padding: 30 }}>Profile not found.</main>;
+    return (
+      <main style={styles.page}>
+        <Link href="/follow" style={styles.backLink}>← Back to Follow</Link>
+        <div style={styles.empty}>This profile could not be found.</div>
+      </main>
+    );
   }
 
+  const isOwnProfile = me?.id === id;
   const name =
     profile.name || profile.full_name || profile.username || "User";
 
@@ -98,154 +145,111 @@ export default function PublicProfilePage() {
     "";
 
   const bio = profile.bio || "";
+  const username = profile.username || "";
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#f8fafc",
-        paddingBottom: 40,
-        fontFamily: "Arial, sans-serif",
-        color: "#172033",
-      }}
-    >
-      <header
-        style={{
-          padding: "18px 20px",
-          background: "#fff",
-          borderBottom: "1px solid #eee",
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-        }}
-      >
-        <Link
-          href="/follow"
-          style={{
-            color: "#172033",
-            textDecoration: "none",
-            fontSize: 22,
-          }}
-        >
+    <main style={styles.page}>
+      <header style={styles.header}>
+        <button onClick={() => router.back()} style={styles.backButton}>
           ←
-        </Link>
-        <strong style={{ fontSize: 19 }}>Profile</strong>
+        </button>
+        <strong>Profile</strong>
+        <button
+          onClick={() => router.push("/")}
+          style={styles.homeButton}
+        >
+          Home
+        </button>
       </header>
 
-      <section
-        style={{
-          background: "#fff",
-          padding: "30px 20px",
-          textAlign: "center",
-        }}
-      >
-        {photo ? (
-          <img
-            src={photo}
-            alt={name}
-            style={{
-              width: 105,
-              height: 105,
-              borderRadius: "50%",
-              objectFit: "cover",
-              border: "3px solid #eef2ff",
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: 105,
-              height: 105,
-              borderRadius: "50%",
-              background: "#e2e8f0",
-              display: "grid",
-              placeItems: "center",
-              margin: "auto",
-              fontSize: 38,
-              fontWeight: 700,
-            }}
-          >
-            {name[0]?.toUpperCase()}
+      <section style={styles.profileCard}>
+        <div style={styles.cover}>
+          <span style={styles.coverLabel}>TALK STER</span>
+        </div>
+
+        <div style={styles.profileContent}>
+          <div style={styles.profileTop}>
+            {photo ? (
+              <img src={photo} alt={name} style={styles.avatar} />
+            ) : (
+              <div style={styles.avatarFallback}>
+                {name.charAt(0).toUpperCase()}
+              </div>
+            )}
+
+            {isOwnProfile && (
+              <Link href="/profile" style={styles.editButton}>
+                Edit profile
+              </Link>
+            )}
           </div>
-        )}
 
-        <h1 style={{ fontSize: 25, margin: "15px 0 5px" }}>
-          {name}
-        </h1>
+          <h1 style={styles.name}>{name}</h1>
 
-        {profile.username && (
-          <p style={{ color: "#64748b", margin: 0 }}>
-            @{profile.username}
-          </p>
-        )}
+          {username && (
+            <p style={styles.username}>@{username}</p>
+          )}
 
-        {bio && (
-          <p
-            style={{
-              maxWidth: 350,
-              margin: "14px auto",
-              lineHeight: 1.6,
-              color: "#475569",
-            }}
-          >
-            {bio}
-          </p>
-        )}
+          {bio && <p style={styles.bio}>{bio}</p>}
 
-        {me?.id !== id && (
-          <button
-            onClick={toggleFollow}
-            style={{
-              marginTop: 12,
-              padding: "11px 32px",
-              borderRadius: 10,
-              border: following ? "1px solid #cbd5e1" : "none",
-              background: following ? "#fff" : "#172033",
-              color: following ? "#172033" : "#fff",
-              fontWeight: 700,
-              fontSize: 14,
-              cursor: "pointer",
-            }}
-          >
-            {following ? "Following" : "Follow"}
-          </button>
-        )}
-      </section>
+          <div style={styles.stats}>
+            <div style={styles.stat}>
+              <strong>{posts.length}</strong>
+              <span>Posts</span>
+            </div>
+            <div style={styles.stat}>
+              <strong>{followers}</strong>
+              <span>Followers</span>
+            </div>
+            <div style={styles.stat}>
+              <strong>{followingCount}</strong>
+              <span>Following</span>
+            </div>
+          </div>
 
-      <section style={{ padding: 20 }}>
-        <h2 style={{ fontSize: 18, marginBottom: 16 }}>
-          Posts · {posts.length}
-        </h2>
-
-        {posts.length === 0 ? (
-          <p style={{ color: "#64748b" }}>No public posts yet.</p>
-        ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 10,
-            }}
-          >
-            {posts.map((post) => (
-              <article
-                key={post.id}
+          {!isOwnProfile && (
+            <div style={styles.actions}>
+              <button
+                onClick={toggleFollow}
+                disabled={busy}
                 style={{
-                  background: "#fff",
-                  borderRadius: 12,
-                  overflow: "hidden",
-                  border: "1px solid #eee",
+                  ...styles.followButton,
+                  ...(following ? styles.followingButton : {}),
                 }}
               >
+                {busy ? "Please wait..." : following ? "Following" : "Follow"}
+              </button>
+
+              <button
+                onClick={() => alert("Messaging is coming soon.")}
+                style={styles.messageButton}
+              >
+                Message
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section style={styles.postsSection}>
+        <div style={styles.postsHeader}>
+          <h2>Posts</h2>
+          <span>{posts.length} published</span>
+        </div>
+
+        {posts.length === 0 ? (
+          <div style={styles.empty}>
+            No posts published yet.
+          </div>
+        ) : (
+          <div style={styles.postGrid}>
+            {posts.map((post) => (
+              <article key={post.id} style={styles.post}>
                 {post.image_url && (
                   <img
                     src={post.image_url}
                     alt="Post"
-                    style={{
-                      width: "100%",
-                      aspectRatio: "1",
-                      objectFit: "cover",
-                    }}
+                    style={styles.postImage}
                   />
                 )}
 
@@ -253,21 +257,12 @@ export default function PublicProfilePage() {
                   <video
                     src={post.video_url}
                     controls
-                    style={{ width: "100%" }}
+                    style={styles.postVideo}
                   />
                 )}
 
                 {post.content && (
-                  <p
-                    style={{
-                      padding: 12,
-                      margin: 0,
-                      fontSize: 14,
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {post.content}
-                  </p>
+                  <p style={styles.postText}>{post.content}</p>
                 )}
               </article>
             ))}
@@ -277,3 +272,218 @@ export default function PublicProfilePage() {
     </main>
   );
 }
+
+const styles = {
+  page: {
+    minHeight: "100vh",
+    background: "#f5f6f8",
+    color: "#242933",
+    fontFamily: "Arial, sans-serif",
+    paddingBottom: 40,
+  },
+  header: {
+    height: 60,
+    background: "#fff",
+    borderBottom: "1px solid #e9ebef",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "0 18px",
+  },
+  backButton: {
+    border: 0,
+    background: "none",
+    fontSize: 25,
+    color: "#252a32",
+    cursor: "pointer",
+  },
+  homeButton: {
+    border: 0,
+    background: "#f1f2f4",
+    borderRadius: 8,
+    padding: "8px 13px",
+    fontWeight: 700,
+    color: "#252a32",
+  },
+  profileCard: {
+    background: "#fff",
+    marginBottom: 18,
+  },
+  cover: {
+    height: 145,
+    background: "linear-gradient(120deg, #171b22, #3c434e)",
+    display: "flex",
+    alignItems: "flex-end",
+    padding: 17,
+  },
+  coverLabel: {
+    color: "#aeb5c0",
+    fontSize: 11,
+    fontWeight: 800,
+    letterSpacing: 3,
+  },
+  profileContent: {
+    padding: "0 20px 23px",
+  },
+  profileTop: {
+    display: "flex",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    marginTop: -43,
+  },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: "50%",
+    border: "4px solid #fff",
+    objectFit: "cover",
+    background: "#e5e7eb",
+  },
+  avatarFallback: {
+    width: 88,
+    height: 88,
+    borderRadius: "50%",
+    border: "4px solid #fff",
+    background: "#343b46",
+    color: "#fff",
+    display: "grid",
+    placeItems: "center",
+    fontSize: 32,
+    fontWeight: 800,
+  },
+  editButton: {
+    background: "#252a32",
+    color: "#fff",
+    textDecoration: "none",
+    padding: "10px 16px",
+    borderRadius: 9,
+    fontSize: 12,
+    fontWeight: 700,
+  },
+  name: {
+    fontSize: 24,
+    margin: "13px 0 4px",
+    letterSpacing: "-0.5px",
+  },
+  username: {
+    color: "#858c98",
+    fontSize: 13,
+    margin: 0,
+  },
+  bio: {
+    color: "#59616d",
+    fontSize: 14,
+    lineHeight: 1.6,
+    margin: "14px 0",
+    maxWidth: 420,
+  },
+  stats: {
+    display: "flex",
+    gap: 30,
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  stat: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+  },
+  statStrong: {
+    fontSize: 18,
+  },
+  actions: {
+    display: "flex",
+    gap: 10,
+    marginTop: 20,
+  },
+  followButton: {
+    flex: 1,
+    background: "#252a32",
+    color: "#fff",
+    border: "1px solid #252a32",
+    borderRadius: 9,
+    padding: 12,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  followingButton: {
+    background: "#fff",
+    color: "#252a32",
+    borderColor: "#d9dde3",
+  },
+  messageButton: {
+    flex: 1,
+    background: "#fff",
+    color: "#252a32",
+    border: "1px solid #d9dde3",
+    borderRadius: 9,
+    padding: 12,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  postsSection: {
+    background: "#fff",
+    padding: 20,
+  },
+  postsHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 17,
+  },
+  postsHeaderTitle: {
+    fontSize: 18,
+  },
+  postsHeaderSpan: {
+    color: "#8a919c",
+    fontSize: 12,
+  },
+  postGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: 10,
+  },
+  post: {
+    minWidth: 0,
+    border: "1px solid #eceef1",
+    borderRadius: 11,
+    overflow: "hidden",
+    background: "#fff",
+  },
+  postImage: {
+    width: "100%",
+    aspectRatio: "1",
+    objectFit: "cover",
+    display: "block",
+  },
+  postVideo: {
+    width: "100%",
+    display: "block",
+  },
+  postText: {
+    fontSize: 13,
+    lineHeight: 1.5,
+    padding: 11,
+    margin: 0,
+    overflowWrap: "anywhere",
+  },
+  empty: {
+    background: "#fff",
+    border: "1px solid #e9ebef",
+    borderRadius: 12,
+    padding: 22,
+    color: "#858c98",
+    textAlign: "center",
+    margin: 20,
+  },
+  loading: {
+    padding: 25,
+    color: "#737b87",
+  },
+  backLink: {
+    display: "inline-block",
+    margin: 20,
+    color: "#252a32",
+    textDecoration: "none",
+  },
+};
