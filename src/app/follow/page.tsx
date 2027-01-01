@@ -7,18 +7,18 @@ import { supabase } from "../../lib/supabase";
 import BottomNav from "../BottomNav";
 
 export default function FollowPage() {
-  const [me, setMe] = useState(null);
-  const [people, setPeople] = useState([]);
-  const [following, setFollowing] = useState([]);
+  const [me, setMe] = useState<any>(null);
+  const [people, setPeople] = useState<any[]>([]);
+  const [following, setFollowing] = useState<string[]>([]);
   const [tab, setTab] = useState("For you");
   const [search, setSearch] = useState("");
-  const [coords, setCoords] = useState(null);
+  const [coords, setCoords] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [busyFollowId, setBusyFollowId] = useState(null);
+  const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [locationError, setLocationError] = useState("");
 
-  async function loadPeople(nearby = false, position = null) {
+  async function loadPeople(nearby = false, position: any = null) {
     setLoading(true);
     setError("");
 
@@ -44,7 +44,7 @@ export default function FollowPage() {
       return;
     }
 
-    setFollowing((followData || []).map((item) => item.following_id));
+    setFollowing((followData || []).map((item: any) => item.following_id));
 
     const { data, error: discoverError } = await supabase.rpc(
       "discover_profiles",
@@ -63,7 +63,7 @@ export default function FollowPage() {
       return;
     }
 
-    const results = (data || []).map((item) => ({
+    const results = (data || []).map((item: any) => ({
       ...(item.profile || {}),
       distance_label: item.distance_label,
     }));
@@ -104,6 +104,7 @@ export default function FollowPage() {
         setLocationError(
           "Location permission was not granted. You can still discover people in For you."
         );
+        setLoading(false);
       },
       {
         enableHighAccuracy: false,
@@ -113,7 +114,7 @@ export default function FollowPage() {
     );
   }
 
-  function changeTab(nextTab) {
+  function changeTab(nextTab: string) {
     if (nextTab === "Nearby") {
       openNearby();
       return;
@@ -126,7 +127,7 @@ export default function FollowPage() {
     }
   }
 
-  async function toggleFollow(id) {
+  async function toggleFollow(id: string) {
     if (!me || busyFollowId) return;
 
     setBusyFollowId(id);
@@ -162,7 +163,7 @@ export default function FollowPage() {
     setBusyFollowId(null);
   }
 
-  const filteredPeople = people.filter((person) => {
+  const filteredPeople = people.filter((person: any) => {
     const term = search.trim().toLowerCase();
 
     if (!term) return true;
@@ -181,7 +182,7 @@ export default function FollowPage() {
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.08}%2C${coords.lat - 0.08}%2C${coords.lng + 0.08}%2C${coords.lat + 0.08}&layer=mapnik`
     : null;
 
-  const styles = {
+  const styles: any = {
     page: {
       minHeight: "100vh",
       background: "#f7f8fa",
@@ -472,7 +473,9 @@ export default function FollowPage() {
       {tab === "Groups" ? (
         <section>
           <h2 style={styles.sectionTitle}>Groups</h2>
-          <p style={styles.sectionSubtitle}>Find communities around your interests.</p>
+          <p style={styles.sectionSubtitle}>
+            Find communities around your interests.
+          </p>
           <div style={styles.message}>
             Groups are not available yet. We'll add this when the groups feature
             and database are ready.
@@ -507,7 +510,7 @@ export default function FollowPage() {
 
           {!loading &&
             !error &&
-            filteredPeople.map((person) => {
+            filteredPeople.map((person: any) => {
               const name =
                 person.name || person.full_name || person.username || "User";
               const photo =
