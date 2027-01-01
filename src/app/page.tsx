@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
-import { Bell, Heart, X, MessageCircle, Play, MapPin, User, Compass } from 'lucide-react'
+import { Bell, X, MessageCircle, Play, MapPin, User, Compass, UserPlus, Check } from 'lucide-react'
 
 export default function HomePage() {
   const [profile, setProfile] = useState<any>(null)
   const [people, setPeople] = useState<any[]>([])
+  const [following, setFollowing] = useState<string[]>([])
   const [index, setIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
@@ -30,15 +31,32 @@ export default function HomePage() {
         .from('profiles').select('*').neq('id', user.id).limit(20)
 
       setPeople(peopleData || [])
+
+      const { data: followData } = await supabase
+        .from('follows').select('following_id').eq('follower_id', user.id)
+
+      setFollowing((followData || []).map((f: any) => f.following_id))
       setLoading(false)
     }
     load()
   }, [router])
 
   const person = people[index]
+  const isFollowing = person ? following.includes(person.id) : false
 
-  function next() {
-    setIndex(i => i + 1)
+  async function toggleFollow() {
+    if (!person || !profile) return
+
+    if (isFollowing) {
+      await supabase.from('follows').delete()
+        .eq('follower_id', profile.id).eq('following_id', person.id)
+      setFollowing(following.filter(id => id !== person.id))
+    } else {
+      const { error } = await supabase.from('follows')
+        .insert({ follower_id: profile.id, following_id: person.id })
+      if (error) return alert(error.message)
+      setFollowing([...following, person.id])
+    }
   }
 
   if (loading) {
@@ -61,10 +79,7 @@ export default function HomePage() {
               <p style={{margin:'3px 0 0',fontSize:11,color:'#6b7280'}}>Dating, Communication, Videos, Connect</p>
             </div>
           </div>
-          <div style={{position:'relative'}}>
-            <Bell size={27} color="#111" />
-            <span style={{position:'absolute',top:-4,right:-4,width:11,height:11,borderRadius:'50%',background:'#ec4899',border:'2px solid #fff'}}></span>
-          </div>
+          <Bell size={27} color="#111" />
         </div>
 
         <h1 style={{fontSize:30,fontWeight:900,margin:'0 0 16px',color:'#111'}}>Discover</h1>
@@ -90,7 +105,7 @@ export default function HomePage() {
 
         {person ? (
           <div>
-            <div style={{position:'relative',borderRadius:28,overflow:'hidden',height:520,background:'linear-gradient(160deg,#ec4899,#7c3aed,#1e3a8a)'}}>
+            <div style={{position:'relative',borderRadius:28,overflow:'hidden',height:500,background:'linear-gradient(160deg,#ec4899,#7c3aed,#1e3a8a)'}}>
               {(person.avatar_url || person.profile_pic) && (
                 <img src={person.avatar_url || person.profile_pic} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} />
               )}
@@ -105,15 +120,19 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div style={{display:'flex',justifyContent:'center',gap:22,marginTop:22}}>
-              <button onClick={next} style={{width:68,height:68,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                <X size={32} color="#ef4444" />
+            <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:18,marginTop:22}}>
+              <button onClick={() => setIndex(index + 1)} style={{width:64,height:64,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <X size={30} color="#ef4444" />
               </button>
-              <button onClick={next} style={{width:78,height:78,borderRadius:'50%',border:0,background:'linear-gradient(135deg,#ec4899,#7c3aed)',boxShadow:'0 10px 28px rgba(236,72,153,0.4)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                <Heart size={36} color="#fff" fill="#fff" />
+
+              <button onClick={toggleFollow}
+                style={{height:58,padding:'0 30px',borderRadius:999,border:0,cursor:'pointer',display:'flex',alignItems:'center',gap:8,fontSize:17,fontWeight:900,fontFamily:'sans-serif',color:isFollowing?'#7c3aed':'#fff',background:isFollowing?'#ede9fe':'linear-gradient(90deg,#ec4899,#7c3aed)',boxShadow:'0 10px 28px rgba(236,72,153,0.35)'}}>
+                {isFollowing ? <Check size={21} /> : <UserPlus size={21} />}
+                {isFollowing ? 'Following' : 'Follow'}
               </button>
-              <button style={{width:68,height:68,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                <MessageCircle size={30} color="#7c3aed" />
+
+              <button style={{width:64,height:64,borderRadius:'50%',border:0,background:'#fff',boxShadow:'0 8px 24px rgba(0,0,0,0.14)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <MessageCircle size={29} color="#7c3aed" />
               </button>
             </div>
           </div>
