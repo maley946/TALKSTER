@@ -6,10 +6,7 @@ import { supabase } from "../../lib/supabase";
 import BottomNav from "../BottomNav";
 
 export default function FollowPage() {
-  const [me, setMe] = useState(
-    /** @type {import("@supabase/supabase-js").User | null} */ (null)
-  );
-
+  const [me, setMe] = useState(/** @type {any} */ (null));
   const [people, setPeople] = useState([]);
   const [following, setFollowing] = useState([]);
   const [tab, setTab] = useState("For you");
@@ -46,28 +43,20 @@ export default function FollowPage() {
 
       setMe(user);
 
-      const {
-        data: followData,
-        error: followError,
-      } = await supabase
+      const { data: followData, error: followError } = await supabase
         .from("follows")
         .select("following_id")
         .eq("follower_id", user.id);
 
       if (followError) throw followError;
 
-      setFollowing(
-        (followData || []).map((item) => item.following_id)
-      );
-
-      const latitude = position?.latitude ?? null;
-      const longitude = position?.longitude ?? null;
+      setFollowing((followData || []).map((item) => item.following_id));
 
       const { data, error: discoverError } = await supabase.rpc(
         "discover_profiles",
         {
-          p_lat: latitude,
-          p_lng: longitude,
+          p_lat: position?.latitude ?? null,
+          p_lng: position?.longitude ?? null,
           p_nearby_only: nearby,
           p_radius_km: 100,
         }
@@ -112,10 +101,7 @@ export default function FollowPage() {
           "Location permission was not granted. You can still discover people."
         );
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-      }
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
@@ -123,7 +109,6 @@ export default function FollowPage() {
     if (!me || busyFollowId) return;
 
     setBusyFollowId(personId);
-
     const alreadyFollowing = following.includes(personId);
 
     try {
@@ -163,13 +148,13 @@ export default function FollowPage() {
     const name = person.name || person.full_name || "";
     const username = person.username || "";
 
-    const searchMatch =
+    const matchesSearch =
       name.toLowerCase().includes(search.toLowerCase()) ||
       username.toLowerCase().includes(search.toLowerCase());
 
     if (tab === "Groups") return false;
 
-    return searchMatch;
+    return matchesSearch;
   });
 
   return (
@@ -199,11 +184,8 @@ export default function FollowPage() {
           <button
             key={item}
             onClick={() => {
-              if (item === "Nearby") {
-                findNearby();
-              } else {
-                setTab(item);
-              }
+              if (item === "Nearby") findNearby();
+              else setTab(item);
             }}
             style={{
               ...styles.tab,
@@ -233,7 +215,11 @@ export default function FollowPage() {
           {coords ? (
             <iframe
               title="Nearby map"
-              src={`https://www.openstreetmap.org/export/embed.html?bbox=${coords.longitude - 0.04}%2C${coords.latitude - 0.04}%2C${coords.longitude + 0.04}%2C${coords.latitude + 0.04}&layer=mapnik`}
+              src={`https://www.openstreetmap.org/export/embed.html?bbox=${
+                coords.longitude - 0.04
+              }%2C${coords.latitude - 0.04}%2C${
+                coords.longitude + 0.04
+              }%2C${coords.latitude + 0.04}&layer=mapnik`}
               style={styles.map}
               loading="lazy"
             />
@@ -269,9 +255,7 @@ export default function FollowPage() {
           </div>
 
           {loading ? (
-            <div style={styles.empty}>
-              <p>Finding people...</p>
-            </div>
+            <div style={styles.empty}>Finding people...</div>
           ) : error ? (
             <div style={styles.empty}>
               <p style={styles.error}>{error}</p>
