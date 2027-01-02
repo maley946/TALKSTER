@@ -150,7 +150,9 @@ export default function ProfileViewsPage() {
       </header>
 
       <section style={styles.summary}>
-        <span style={styles.summaryLabel}>Your profile viewers</span>
+        <span style={styles.summaryLabel}>
+          Your profile viewers
+        </span>
 
         <strong style={styles.total}>{viewers.length}</strong>
 
@@ -163,7 +165,7 @@ export default function ProfileViewsPage() {
         <div style={styles.privacyText}>
           <strong>Profile view history</strong>
 
-          <p>
+          <p style={styles.privacyDescription}>
             {enabled
               ? "Your profile visits can appear in other people's viewer lists."
               : "Your profile visits will not appear in other people's viewer lists."}
@@ -190,15 +192,16 @@ export default function ProfileViewsPage() {
       </section>
 
       {error && (
-        <div style={styles.error}>
-          {error}
-        </div>
+        <div style={styles.error}>{error}</div>
       )}
 
       <section style={styles.listSection}>
         <div style={styles.listHeader}>
-          <h2>Recent viewers</h2>
-          <span>{viewers.length} visits</span>
+          <h2 style={styles.listTitle}>Recent viewers</h2>
+
+          <span style={styles.listCount}>
+            {viewers.length} visits
+          </span>
         </div>
 
         {viewers.length === 0 ? (
@@ -207,7 +210,7 @@ export default function ProfileViewsPage() {
 
             <strong>No profile views yet</strong>
 
-            <p>
+            <p style={styles.emptyDescription}>
               When someone visits your profile and profile
               view history is enabled, they will appear here.
             </p>
@@ -337,7 +340,7 @@ const styles = {
   privacyText: {
     flex: 1,
   },
-  privacyText p: {
+  privacyDescription: {
     color: "#858c98",
     fontSize: 12,
     lineHeight: 1.5,
@@ -373,11 +376,11 @@ const styles = {
     alignItems: "center",
     marginBottom: 12,
   },
-  listHeader h2: {
+  listTitle: {
     fontSize: 16,
     margin: 0,
   },
-  listHeader span: {
+  listCount: {
     color: "#858c98",
     fontSize: 12,
   },
@@ -438,6 +441,10 @@ const styles = {
   emptyIcon: {
     fontSize: 35,
     marginBottom: 12,
+  },
+  emptyDescription: {
+    fontSize: 13,
+    lineHeight: 1.5,
   },
   error: {
     margin: 16,
