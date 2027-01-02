@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
@@ -8,13 +9,13 @@ import BottomNav from "../BottomNav";
 
 type Person = {
   id: string;
-  name?: string | null;
-  full_name?: string | null;
-  username?: string | null;
-  avatar_url?: string | null;
-  photo_url?: string | null;
-  profile_pic?: string | null;
-  bio?: string | null;
+  name?: string;
+  full_name?: string;
+  username?: string;
+  bio?: string;
+  avatar_url?: string;
+  photo_url?: string;
+  profile_pic?: string;
 };
 
 type LocationCoords = {
@@ -36,6 +37,8 @@ export default function FollowPage() {
 
   useEffect(() => {
     void loadPeople();
+    // Initial discovery load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadPeople(
@@ -71,7 +74,7 @@ export default function FollowPage() {
       if (followError) throw followError;
 
       setFollowing(
-        (followData || []).map((item) => item.following_id as string)
+        (followData || []).map((item) => String(item.following_id))
       );
 
       const { data, error: discoverError } = await supabase.rpc(
@@ -96,8 +99,11 @@ export default function FollowPage() {
       setPeople(formattedPeople);
     } catch (err: unknown) {
       console.error("Discover error:", err);
+
       setError(
-        err instanceof Error ? err.message : "Unable to load people."
+        err instanceof Error
+          ? err.message
+          : "Unable to load people."
       );
     } finally {
       setLoading(false);
@@ -128,7 +134,10 @@ export default function FollowPage() {
           "Location permission was not granted. You can still discover people."
         );
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+      }
     );
   }
 
@@ -166,8 +175,11 @@ export default function FollowPage() {
       }
     } catch (err: unknown) {
       console.error("Follow error:", err);
+
       alert(
-        err instanceof Error ? err.message : "Unable to update follow."
+        err instanceof Error
+          ? err.message
+          : "Unable to update follow."
       );
     } finally {
       setBusyFollowId(null);
@@ -175,12 +187,18 @@ export default function FollowPage() {
   }
 
   const filteredPeople = people.filter((person) => {
-    const name = person.name || person.full_name || "";
-    const username = person.username || "";
+    const name = String(
+      person.name || person.full_name || ""
+    ).toLowerCase();
+
+    const username = String(person.username || "").toLowerCase();
+    const searchTerm = search.toLowerCase();
 
     const matchesSearch =
-      name.toLowerCase().includes(search.toLowerCase()) ||
-      username.toLowerCase().includes(search.toLowerCase());
+      name.includes(searchTerm) ||
+      username.includes(searchTerm);
+
+    if (tab === "Groups") return false;
 
     return matchesSearch;
   });
@@ -198,6 +216,7 @@ export default function FollowPage() {
 
       <div style={styles.searchBox}>
         <span style={styles.searchIcon}>⌕</span>
+
         <input
           type="text"
           placeholder="Search people..."
@@ -232,13 +251,19 @@ export default function FollowPage() {
         <section style={styles.mapSection}>
           <div style={styles.mapHeader}>
             <div>
-              <h2 style={styles.sectionTitle}>People around you</h2>
+              <h2 style={styles.sectionTitle}>
+                People around you
+              </h2>
+
               <p style={styles.mapSubtitle}>
                 Discover people in your area.
               </p>
             </div>
 
-            <button style={styles.locationButton} onClick={findNearby}>
+            <button
+              style={styles.locationButton}
+              onClick={findNearby}
+            >
               Refresh
             </button>
           </div>
@@ -257,8 +282,15 @@ export default function FollowPage() {
           ) : (
             <div style={styles.mapPlaceholder}>
               <span style={{ fontSize: 28 }}>⌖</span>
-              <p>Enable location to explore nearby people.</p>
-              <button style={styles.locationButton} onClick={findNearby}>
+
+              <p>
+                Enable location to explore nearby people.
+              </p>
+
+              <button
+                style={styles.locationButton}
+                onClick={findNearby}
+              >
                 Use my location
               </button>
             </div>
@@ -284,14 +316,20 @@ export default function FollowPage() {
                 ? "Nearby people"
                 : "People you may know"}
             </h2>
-            <span style={styles.count}>{filteredPeople.length}</span>
+
+            <span style={styles.count}>
+              {filteredPeople.length}
+            </span>
           </div>
 
           {loading ? (
-            <div style={styles.empty}>Finding people...</div>
+            <div style={styles.empty}>
+              Finding people...
+            </div>
           ) : error ? (
             <div style={styles.empty}>
               <p style={styles.error}>{error}</p>
+
               <button
                 style={styles.locationButton}
                 onClick={() => void loadPeople()}
@@ -303,7 +341,9 @@ export default function FollowPage() {
             <div style={styles.empty}>
               <div style={styles.emptyIcon}>⌕</div>
               <h3>No people found</h3>
-              <p>Try another search or check again later.</p>
+              <p>
+                Try another search or check again later.
+              </p>
             </div>
           ) : (
             <div style={styles.peopleList}>
@@ -325,7 +365,10 @@ export default function FollowPage() {
                 const isFollowing = following.includes(person.id);
 
                 return (
-                  <div key={person.id} style={styles.person}>
+                  <div
+                    key={person.id}
+                    style={styles.person}
+                  >
                     <Link
                       href={`/profile/${person.id}`}
                       style={styles.personLink}
@@ -343,10 +386,18 @@ export default function FollowPage() {
                       )}
 
                       <div style={styles.personInfo}>
-                        <strong style={styles.personName}>{name}</strong>
-                        <span style={styles.username}>@{username}</span>
+                        <strong style={styles.personName}>
+                          {name}
+                        </strong>
+
+                        <span style={styles.username}>
+                          @{username}
+                        </span>
+
                         {person.bio ? (
-                          <span style={styles.bio}>{person.bio}</span>
+                          <span style={styles.bio}>
+                            {person.bio}
+                          </span>
                         ) : null}
                       </div>
                     </Link>
@@ -356,7 +407,9 @@ export default function FollowPage() {
                       disabled={busyFollowId === person.id}
                       style={{
                         ...styles.followButton,
-                        ...(isFollowing ? styles.followingButton : {}),
+                        ...(isFollowing
+                          ? styles.followingButton
+                          : {}),
                       }}
                     >
                       {busyFollowId === person.id
@@ -378,7 +431,7 @@ export default function FollowPage() {
   );
 }
 
-const styles = {
+const styles: Record<string, CSSProperties> = {
   page: {
     minHeight: "100vh",
     background: "#f7f8fa",
@@ -386,23 +439,27 @@ const styles = {
     padding: "22px 16px 100px",
     fontFamily: "Arial, sans-serif",
   },
+
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 22,
   },
+
   heading: {
     fontSize: 27,
     fontWeight: 800,
     margin: 0,
     letterSpacing: "-0.8px",
   },
+
   subtitle: {
     color: "#858a94",
     fontSize: 13,
     marginTop: 6,
   },
+
   searchBox: {
     display: "flex",
     alignItems: "center",
@@ -413,11 +470,13 @@ const styles = {
     height: 48,
     marginBottom: 18,
   },
+
   searchIcon: {
     fontSize: 25,
     color: "#8b9099",
     marginRight: 9,
   },
+
   searchInput: {
     border: "none",
     outline: "none",
@@ -426,11 +485,13 @@ const styles = {
     background: "transparent",
     color: "#17191d",
   },
+
   tabs: {
     display: "flex",
     gap: 9,
     marginBottom: 24,
   },
+
   tab: {
     border: "1px solid #e6e8ec",
     background: "#fff",
@@ -441,36 +502,43 @@ const styles = {
     fontWeight: 600,
     cursor: "pointer",
   },
+
   activeTab: {
     background: "#17191d",
     borderColor: "#17191d",
     color: "#fff",
   },
+
   mapSection: {
     marginBottom: 25,
   },
+
   mapHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
   },
+
   sectionTitle: {
     fontSize: 17,
     fontWeight: 750,
     margin: 0,
   },
+
   mapSubtitle: {
     fontSize: 12,
     color: "#9297a0",
     marginTop: 5,
   },
+
   map: {
     width: "100%",
     height: 190,
     border: "none",
     borderRadius: 15,
   },
+
   mapPlaceholder: {
     height: 150,
     borderRadius: 15,
@@ -483,6 +551,7 @@ const styles = {
     fontSize: 12,
     gap: 5,
   },
+
   locationButton: {
     border: "none",
     background: "#17191d",
@@ -493,24 +562,29 @@ const styles = {
     fontWeight: 600,
     cursor: "pointer",
   },
+
   peopleSection: {
     marginTop: 8,
   },
+
   sectionHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 13,
   },
+
   count: {
     fontSize: 12,
     color: "#8c929c",
   },
+
   peopleList: {
     display: "flex",
     flexDirection: "column",
     gap: 4,
   },
+
   person: {
     display: "flex",
     alignItems: "center",
@@ -522,6 +596,7 @@ const styles = {
     marginBottom: 7,
     border: "1px solid #eff0f2",
   },
+
   personLink: {
     display: "flex",
     alignItems: "center",
@@ -531,6 +606,7 @@ const styles = {
     textDecoration: "none",
     color: "inherit",
   },
+
   avatar: {
     width: 47,
     height: 47,
@@ -539,6 +615,7 @@ const styles = {
     background: "#e5e7eb",
     flexShrink: 0,
   },
+
   avatarFallback: {
     width: 47,
     height: 47,
@@ -552,20 +629,24 @@ const styles = {
     fontWeight: 700,
     flexShrink: 0,
   },
+
   personInfo: {
     display: "flex",
     flexDirection: "column",
     minWidth: 0,
     gap: 3,
   },
+
   personName: {
     fontSize: 13,
     fontWeight: 700,
   },
+
   username: {
     color: "#858b95",
     fontSize: 11,
   },
+
   bio: {
     color: "#777d87",
     fontSize: 11,
@@ -574,6 +655,7 @@ const styles = {
     whiteSpace: "nowrap",
     maxWidth: 170,
   },
+
   followButton: {
     border: "none",
     background: "#17191d",
@@ -585,21 +667,25 @@ const styles = {
     cursor: "pointer",
     minWidth: 82,
   },
+
   followingButton: {
     background: "#eef0f3",
     color: "#333943",
   },
+
   empty: {
     textAlign: "center",
     padding: "45px 15px",
     color: "#858b95",
     fontSize: 13,
   },
+
   emptyIcon: {
     fontSize: 35,
     marginBottom: 8,
     color: "#a0a5ae",
   },
+
   error: {
     color: "#c0392b",
     fontSize: 12,
