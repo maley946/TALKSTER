@@ -23,11 +23,66 @@ export default function PublicProfilePage() {
     if (id) loadProfile();
   }, [id]);
 
+  async function recordProfileView(user, person) {
+    if (!user || user.id === id) return;
+
+    // Do not record visits if the profile owner disabled history.
+    if (person.profile_views_enabled === false) return;
+
+    // Check the visitor's own privacy setting.
+    const { data: viewerProfile, error: viewerError } = await supabase
+      .from("profiles")
+      .select("profile_views_enabled")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (viewerError || !viewerProfile) return;
+    if (viewerProfile.profile_views_enabled === false) return;
+
+    // Prevent repeated recording for 24 hours in this browser session.
+    const storageKey = `talkster_profile_view_${user.id}_${id}`;
+    const cooldown = 24 * 60 * 60 * 1000;
+
+    try {
+      const previousVisit = sessionStorage.getItem(storageKey);
+
+      if (previousVisit) {
+        const previousTime = Number(previousVisit);
+
+        if (
+          Number.isFinite(previousTime) &&
+          Date.now() - previousTime < cooldown
+        ) {
+          return;
+        }
+      }
+    } catch {
+      // Continue if browser storage is unavailable.
+    }
+
+    const { error } = await supabase
+      .from("profile_views")
+      .insert({
+        viewer_id: user.id,
+        profile_id: id,
+      });
+
+    if (!error) {
+      try {
+        sessionStorage.setItem(storageKey, String(Date.now()));
+      } catch {
+        // The visit was recorded even if browser storage is unavailable.
+      }
+    } else {
+      console.error("Profile view recording failed:", error.message);
+    }
+  }
+
   async function loadProfile() {
     setLoading(true);
 
     const { data: auth } = await supabase.auth.getUser();
-    const user = auth?.user;
+    const user = auth?.user || null;
     setMe(user);
 
     const { data: person, error: profileError } = await supabase
@@ -43,6 +98,9 @@ export default function PublicProfilePage() {
     }
 
     setProfile(person);
+
+    // Record this visit when the privacy settings allow it.
+    await recordProfileView(user, person);
 
     const { data: userPosts } = await supabase
       .from("posts")
@@ -130,6 +188,7 @@ export default function PublicProfilePage() {
         <Link href="/follow" style={styles.backLink}>
           ← Back to Follow
         </Link>
+
         <div style={styles.empty}>
           This profile could not be found.
         </div>
@@ -140,7 +199,10 @@ export default function PublicProfilePage() {
   const isOwnProfile = me?.id === id;
 
   const name =
-    profile.name || profile.full_name || profile.username || "User";
+    profile.name ||
+    profile.full_name ||
+    profile.username ||
+    "User";
 
   const photo =
     profile.avatar_url ||
@@ -155,7 +217,10 @@ export default function PublicProfilePage() {
   return (
     <main style={styles.page}>
       <header style={styles.header}>
-        <button onClick={() => router.back()} style={styles.backButton}>
+        <button
+          onClick={() => router.back()}
+          style={styles.backButton}
+        >
           ←
         </button>
 
@@ -181,7 +246,7 @@ export default function PublicProfilePage() {
           }}
         >
           {!cover && (
-            <span style={styles.coverLabel}>TALK STER</span>
+            <span style={styles.coverLabel}>TALKSTER</span>
           )}
         </div>
 
@@ -200,7 +265,10 @@ export default function PublicProfilePage() {
             )}
 
             {isOwnProfile && (
-              <Link href="/profile/edit" style={styles.editButton}>
+              <Link
+                href="/profile/edit"
+                style={styles.editButton}
+              >
                 Edit profile
               </Link>
             )}
@@ -212,7 +280,9 @@ export default function PublicProfilePage() {
             <p style={styles.username}>@{username}</p>
           )}
 
-          {bio && <p style={styles.bio}>{bio}</p>}
+          {bio && (
+            <p style={styles.bio}>{bio}</p>
+          )}
 
           <div style={styles.stats}>
             <div style={styles.stat}>
@@ -238,7 +308,9 @@ export default function PublicProfilePage() {
                 disabled={busy}
                 style={{
                   ...styles.followButton,
-                  ...(following ? styles.followingButton : {}),
+                  ...(following
+                    ? styles.followingButton
+                    : {}),
                 }}
               >
                 {busy
@@ -249,7 +321,9 @@ export default function PublicProfilePage() {
               </button>
 
               <button
-                onClick={() => alert("Messaging is coming soon.")}
+                onClick={() =>
+                  alert("Messaging is coming soon.")
+                }
                 style={styles.messageButton}
               >
                 Message
@@ -272,7 +346,10 @@ export default function PublicProfilePage() {
         ) : (
           <div style={styles.postGrid}>
             {posts.map((post) => (
-              <article key={post.id} style={styles.post}>
+              <article
+                key={post.id}
+                style={styles.post}
+              >
                 {post.image_url && (
                   <img
                     src={post.image_url}
@@ -290,7 +367,9 @@ export default function PublicProfilePage() {
                 )}
 
                 {post.content && (
-                  <p style={styles.postText}>{post.content}</p>
+                  <p style={styles.postText}>
+                    {post.content}
+                  </p>
                 )}
               </article>
             ))}
