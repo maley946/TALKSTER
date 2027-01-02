@@ -11,9 +11,16 @@ export default function EditProfilePage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
+
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [coverUrl, setCoverUrl] = useState("");
+
   const [avatarFile, setAvatarFile] = useState(null);
-  const [preview, setPreview] = useState("");
+  const [coverFile, setCoverFile] = useState(null);
+
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [coverPreview, setCoverPreview] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -55,28 +62,73 @@ export default function EditProfilePage() {
     setUsername(data?.username || "");
     setBio(data?.bio || "");
     setAvatarUrl(data?.avatar_url || "");
+    setCoverUrl(data?.cover_url || "");
+
     setLoading(false);
   }
 
-  function chooseAvatar(e) {
+  function chooseImage(e, type) {
     const file = e.target.files?.[0];
 
     if (!file) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
       alert("Choose a JPG, PNG or WebP image.");
+      e.target.value = "";
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Your profile picture must be under 5MB.");
+    const maxSize = 5 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      alert("Image must be under 5MB.");
+      e.target.value = "";
       return;
     }
 
-    setAvatarFile(file);
+    const preview = URL.createObjectURL(file);
 
-    const objectUrl = URL.createObjectURL(file);
-    setPreview(objectUrl);
+    if (type === "avatar") {
+      setAvatarFile(file);
+      setAvatarPreview(preview);
+    } else {
+      setCoverFile(file);
+      setCoverPreview(preview);
+    }
+  }
+
+  async function uploadImage(file, bucket) {
+    const extension =
+      file.name.split(".").pop()?.toLowerCase() || "jpg";
+
+    const filePath =
+      `${userId}/${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}.${extension}`;
+
+    const { error } = await supabase.storage
+      .from(bucket)
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type,
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    const { data } = supabase.storage
+      .from(bucket)
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
   }
 
   async function saveProfile(e) {
@@ -89,60 +141,54 @@ export default function EditProfilePage() {
 
     setSaving(true);
 
-    const cleanUsername = username
-      .trim()
-      .replace(/^@/, "")
-      .toLowerCase();
+    try {
+      let finalAvatarUrl = avatarUrl;
+      let finalCoverUrl = coverUrl;
 
-    let finalAvatarUrl = avatarUrl;
-
-    if (avatarFile) {
-      const extension = avatarFile.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${userId}/${Date.now()}.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(filePath, avatarFile, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: avatarFile.type,
-        });
-
-      if (uploadError) {
-        alert(uploadError.message);
-        setSaving(false);
-        return;
+      if (avatarFile) {
+        finalAvatarUrl = await uploadImage(
+          avatarFile,
+          "avatars"
+        );
       }
 
-      const { data: publicData } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(filePath);
+      if (coverFile) {
+        finalCoverUrl = await uploadImage(
+          coverFile,
+          "covers"
+        );
+      }
 
-      finalAvatarUrl = publicData.publicUrl;
-    }
+      const cleanUsername = username
+        .trim()
+        .replace(/^@/, "")
+        .toLowerCase();
 
-    const { error } = await supabase
-      .from("profiles")
-      .upsert(
-        {
-          id: userId,
-          name: name.trim(),
-          username: cleanUsername,
-          bio: bio.trim(),
-          avatar_url: finalAvatarUrl,
-        },
-        { onConflict: "id" }
-      );
+      const { error } = await supabase
+        .from("profiles")
+        .upsert(
+          {
+            id: userId,
+            name: name.trim(),
+            username: cleanUsername,
+            bio: bio.trim(),
+            avatar_url: finalAvatarUrl,
+            cover_url: finalCoverUrl,
+          },
+          { onConflict: "id" }
+        );
 
-    if (error) {
-      alert(error.message);
+      if (error) {
+        throw error;
+      }
+
+      alert("Profile updated successfully.");
+      router.replace("/profile");
+      router.refresh();
+    } catch (error) {
+      alert(error.message || "Could not update your profile.");
       setSaving(false);
-      return;
     }
-
-    alert("Profile updated successfully.");
-    router.replace("/profile");
-    router.refresh();
   }
 
   if (loading) {
@@ -157,6 +203,7 @@ export default function EditProfilePage() {
     <main style={styles.page}>
       <header style={styles.header}>
         <button
+          type="button"
           onClick={() => router.back()}
           style={styles.back}
         >
@@ -171,42 +218,74 @@ export default function EditProfilePage() {
       <form onSubmit={saveProfile} style={styles.form}>
         <div style={styles.heading}>
           <h1>Edit your details</h1>
-          <p>Keep your TALK STER profile up to date.</p>
+          <p>Make your TALK STER profile your own.</p>
         </div>
 
-        <div style={styles.avatarSection}>
-          <div style={styles.avatar}>
-            {(preview || avatarUrl) ? (
+        <section style={styles.photoSection}>
+          <h2 style={styles.sectionTitle}>Cover photo</h2>
+
+          <div style={styles.cover}>
+            {(coverPreview || coverUrl) ? (
               <img
-                src={preview || avatarUrl}
-                alt="Profile picture preview"
-                style={styles.avatarImage}
+                src={coverPreview || coverUrl}
+                alt="Cover preview"
+                style={styles.coverImage}
               />
             ) : (
-              <span style={styles.avatarPlaceholder}>
-                {name.trim().charAt(0).toUpperCase() || "?"}
-              </span>
+              <div style={styles.coverPlaceholder}>
+                <span>Cover photo</span>
+              </div>
             )}
+
+            <label style={styles.coverButton}>
+              Change cover
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => chooseImage(e, "cover")}
+                style={{ display: "none" }}
+              />
+            </label>
           </div>
 
-          <label style={styles.photoButton}>
-            Change profile picture
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={chooseAvatar}
-              style={{ display: "none" }}
-            />
-          </label>
-
-          <p style={styles.photoHint}>
-            JPG, PNG or WebP · Maximum 5MB
+          <p style={styles.hint}>
+            Recommended: a wide landscape image. Maximum 5MB.
           </p>
-        </div>
 
-        <label style={styles.label}>
-          Display name
-        </label>
+          <h2 style={styles.sectionTitle}>Profile picture</h2>
+
+          <div style={styles.avatarSection}>
+            <div style={styles.avatar}>
+              {(avatarPreview || avatarUrl) ? (
+                <img
+                  src={avatarPreview || avatarUrl}
+                  alt="Profile preview"
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <span style={styles.avatarPlaceholder}>
+                  {name.trim().charAt(0).toUpperCase() || "?"}
+                </span>
+              )}
+            </div>
+
+            <label style={styles.photoButton}>
+              Change profile picture
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => chooseImage(e, "avatar")}
+                style={{ display: "none" }}
+              />
+            </label>
+
+            <p style={styles.hint}>
+              Maximum 5MB.
+            </p>
+          </div>
+        </section>
+
+        <label style={styles.label}>Display name</label>
 
         <input
           style={styles.input}
@@ -217,9 +296,7 @@ export default function EditProfilePage() {
           required
         />
 
-        <label style={styles.label}>
-          Username
-        </label>
+        <label style={styles.label}>Username</label>
 
         <div style={styles.usernameBox}>
           <span>@</span>
@@ -233,9 +310,7 @@ export default function EditProfilePage() {
           />
         </div>
 
-        <label style={styles.label}>
-          Bio
-        </label>
+        <label style={styles.label}>Bio</label>
 
         <textarea
           style={styles.textarea}
@@ -313,11 +388,54 @@ const styles = {
   heading: {
     marginBottom: 25,
   },
+  photoSection: {
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: 700,
+    marginBottom: 12,
+  },
+  cover: {
+    width: "100%",
+    height: 155,
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: 12,
+    background: "#e4e7ec",
+  },
+  coverImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+  coverPlaceholder: {
+    width: "100%",
+    height: "100%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: "#727987",
+    fontSize: 14,
+  },
+  coverButton: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    padding: "9px 12px",
+    borderRadius: 8,
+    background: "#fff",
+    color: "#20242b",
+    fontSize: 12,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
   avatarSection: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    marginBottom: 20,
+    marginTop: 20,
+    marginBottom: 15,
   },
   avatar: {
     width: 108,
@@ -349,7 +467,7 @@ const styles = {
     fontWeight: 700,
     cursor: "pointer",
   },
-  photoHint: {
+  hint: {
     fontSize: 11,
     color: "#858b95",
     marginTop: 8,
