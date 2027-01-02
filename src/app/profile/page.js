@@ -227,9 +227,7 @@ export default function MyProfilePage() {
         <div style={styles.actions}>
           <button
             style={styles.darkButton}
-            onClick={() =>
-              alert("Profile editing will be built next.")
-            }
+            onClick={() => router.push("/profile/edit")}
           >
             Edit profile
           </button>
@@ -264,11 +262,13 @@ export default function MyProfilePage() {
         {displayedPosts.length === 0 ? (
           <div style={styles.empty}>
             <div style={styles.emptyIcon}>＋</div>
+
             <h3>
               {tab === "Media"
                 ? "No media yet"
                 : "Your story starts here"}
             </h3>
+
             <p>
               {tab === "Media"
                 ? "Photos and videos you share will appear here."
@@ -563,16 +563,6 @@ const styles = {
     margin: "0 auto 14px",
     fontSize: "25px",
     color: "#333",
-  },
-
-  emptyTitle: {
-    fontSize: "17px",
-  },
-
-  emptyText: {
-    fontSize: "13px",
-    color: "#858b95",
-    lineHeight: "1.6",
   },
 
   createButton: {
