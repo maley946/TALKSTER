@@ -8,18 +8,18 @@ import BottomNav from "../BottomNav";
 const MY_ACCOUNT_ID = "5769342f-ee61-43b0-bcd7-3af2da8ed96f";
 
 export default function FollowPage() {
-  const [me, setMe] = useState(null);
-  const [people, setPeople] = useState([]);
-  const [following, setFollowing] = useState([]);
+  const [me, setMe] = useState<any>(null);
+  const [people, setPeople] = useState<any[]>([]);
+  const [following, setFollowing] = useState<string[]>([]);
   const [tab, setTab] = useState("For you");
   const [search, setSearch] = useState("");
-  const [coords, setCoords] = useState(null);
+  const [coords, setCoords] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [busyFollowId, setBusyFollowId] = useState(null);
+  const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [locationError, setLocationError] = useState("");
 
-  async function loadPeople(nearby = false, position = null) {
+  async function loadPeople(nearby = false, position: any = null) {
     setLoading(true);
     setError("");
 
@@ -48,7 +48,7 @@ export default function FollowPage() {
     }
 
     setFollowing(
-      (followData || []).map((item) => item.following_id)
+      (followData || []).map((item: any) => item.following_id)
     );
 
     const { data, error: discoverError } = await supabase.rpc(
@@ -69,7 +69,7 @@ export default function FollowPage() {
     }
 
     const results = (data || [])
-      .map((item) => {
+      .map((item: any) => {
         const profile = item.profile || {};
 
         return {
@@ -79,7 +79,7 @@ export default function FollowPage() {
         };
       })
       .filter(
-        (person) =>
+        (person: any) =>
           person.id &&
           person.id !== user.id &&
           person.id !== MY_ACCOUNT_ID
@@ -131,7 +131,7 @@ export default function FollowPage() {
     );
   }
 
-  function changeTab(nextTab) {
+  function changeTab(nextTab: string) {
     if (nextTab === "Nearby") {
       openNearby();
       return;
@@ -144,7 +144,7 @@ export default function FollowPage() {
     }
   }
 
-  async function toggleFollow(id) {
+  async function toggleFollow(id: string) {
     if (!me || busyFollowId || id === me.id || id === MY_ACCOUNT_ID) {
       return;
     }
@@ -185,7 +185,7 @@ export default function FollowPage() {
     setBusyFollowId(null);
   }
 
-  const filteredPeople = people.filter((person) => {
+  const filteredPeople = people.filter((person: any) => {
     if (
       !person.id ||
       person.id === MY_ACCOUNT_ID ||
@@ -212,7 +212,7 @@ export default function FollowPage() {
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - 0.08}%2C${coords.lat - 0.08}%2C${coords.lng + 0.08}%2C${coords.lat + 0.08}&layer=mapnik`
     : null;
 
-  const styles = {
+  const styles: any = {
     page: {
       minHeight: "100vh",
       background: "#f7f8fa",
@@ -548,7 +548,7 @@ export default function FollowPage() {
 
           {!loading &&
             !error &&
-            filteredPeople.map((person) => {
+            filteredPeople.map((person: any) => {
               const name =
                 person.name ||
                 person.full_name ||
