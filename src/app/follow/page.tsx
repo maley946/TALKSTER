@@ -22,7 +22,9 @@ export default function FollowPage() {
     setLoading(true);
     setError("");
 
-    const { data: auth, error: authError } = await supabase.auth.getUser();
+    const { data: auth, error: authError } =
+      await supabase.auth.getUser();
+
     const user = auth?.user;
 
     if (authError || !user) {
@@ -63,10 +65,13 @@ export default function FollowPage() {
       return;
     }
 
-    const results = (data || []).map((item: any) => ({
-      ...(item.profile || {}),
-      distance_label: item.distance_label,
-    }));
+    // Exclude the currently logged-in user.
+    const results = (data || [])
+      .map((item: any) => ({
+        ...(item.profile || {}),
+        distance_label: item.distance_label,
+      }))
+      .filter((person: any) => person.id !== user.id);
 
     setPeople(results);
     setLoading(false);
@@ -128,7 +133,7 @@ export default function FollowPage() {
   }
 
   async function toggleFollow(id: string) {
-    if (!me || busyFollowId) return;
+    if (!me || busyFollowId || id === me.id) return;
 
     setBusyFollowId(id);
     const alreadyFollowing = following.includes(id);
@@ -164,6 +169,8 @@ export default function FollowPage() {
   }
 
   const filteredPeople = people.filter((person: any) => {
+    if (me && person.id === me.id) return false;
+
     const term = search.trim().toLowerCase();
 
     if (!term) return true;
@@ -387,8 +394,11 @@ export default function FollowPage() {
       <header style={styles.header}>
         <div>
           <h1 style={styles.heading}>Follow</h1>
-          <div style={styles.subtitle}>Find people and build your circle.</div>
+          <div style={styles.subtitle}>
+            Find people and build your circle.
+          </div>
         </div>
+
         <div style={{ color: "#737b87" }}>
           <svg
             width="25"
@@ -455,7 +465,9 @@ export default function FollowPage() {
             }}
           >
             <span>Explore your nearby area</span>
-            <strong style={{ color: "#303844" }}>Enable location</strong>
+            <strong style={{ color: "#303844" }}>
+              Enable location
+            </strong>
           </button>
         )}
 
@@ -477,8 +489,8 @@ export default function FollowPage() {
             Find communities around your interests.
           </p>
           <div style={styles.message}>
-            Groups are not available yet. We'll add this when the groups feature
-            and database are ready.
+            Groups are not available yet. We'll add this when the groups
+            feature and database are ready.
           </div>
         </section>
       ) : (
@@ -486,13 +498,16 @@ export default function FollowPage() {
           <h2 style={styles.sectionTitle}>
             {tab === "Nearby" ? "People nearby" : "People you may like"}
           </h2>
+
           <p style={styles.sectionSubtitle}>
             {tab === "Nearby"
               ? "People who have chosen to appear in nearby discovery."
               : "Discover new people and choose who to follow."}
           </p>
 
-          {loading && <div style={styles.message}>Loading people...</div>}
+          {loading && (
+            <div style={styles.message}>Loading people...</div>
+          )}
 
           {!loading && error && (
             <div style={styles.message}>{error}</div>
@@ -512,16 +527,22 @@ export default function FollowPage() {
             !error &&
             filteredPeople.map((person: any) => {
               const name =
-                person.name || person.full_name || person.username || "User";
+                person.name ||
+                person.full_name ||
+                person.username ||
+                "User";
+
               const photo =
                 person.avatar_url ||
                 person.photo_url ||
                 person.profile_pic ||
                 "";
+
               const detail =
                 tab === "Nearby"
                   ? person.distance_label || "Nearby"
                   : person.interests || person.bio || "TALK STER member";
+
               const isFollowing = following.includes(person.id);
               const isBusy = busyFollowId === person.id;
 
