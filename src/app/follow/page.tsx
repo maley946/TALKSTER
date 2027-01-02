@@ -1,27 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import BottomNav from "../BottomNav";
 
+type Person = {
+  id: string;
+  name?: string | null;
+  full_name?: string | null;
+  username?: string | null;
+  avatar_url?: string | null;
+  photo_url?: string | null;
+  profile_pic?: string | null;
+  bio?: string | null;
+};
+
+type LocationCoords = {
+  latitude: number;
+  longitude: number;
+};
+
 export default function FollowPage() {
-  const [me, setMe] = useState(/** @type {any} */ (null));
-  const [people, setPeople] = useState([]);
-  const [following, setFollowing] = useState([]);
+  const [me, setMe] = useState<User | null>(null);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [following, setFollowing] = useState<string[]>([]);
   const [tab, setTab] = useState("For you");
   const [search, setSearch] = useState("");
-  const [coords, setCoords] = useState(null);
+  const [coords, setCoords] = useState<LocationCoords | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busyFollowId, setBusyFollowId] = useState(null);
+  const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [locationError, setLocationError] = useState("");
 
   useEffect(() => {
-    loadPeople();
+    void loadPeople();
   }, []);
 
-  async function loadPeople(nearby = false, position = null) {
+  async function loadPeople(
+    nearby = false,
+    position: LocationCoords | null = null
+  ) {
     setLoading(true);
     setError("");
 
@@ -50,7 +70,9 @@ export default function FollowPage() {
 
       if (followError) throw followError;
 
-      setFollowing((followData || []).map((item) => item.following_id));
+      setFollowing(
+        (followData || []).map((item) => item.following_id as string)
+      );
 
       const { data, error: discoverError } = await supabase.rpc(
         "discover_profiles",
@@ -64,14 +86,19 @@ export default function FollowPage() {
 
       if (discoverError) throw discoverError;
 
-      const formattedPeople = (data || [])
-        .map((item) => item.profile || item)
-        .filter((person) => person && person.id && person.id !== user.id);
+      const formattedPeople: Person[] = (data || [])
+        .map((item: any) => item.profile || item)
+        .filter(
+          (person: any) =>
+            person && person.id && person.id !== user.id
+        );
 
       setPeople(formattedPeople);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Discover error:", err);
-      setError(err.message || "Unable to load people.");
+      setError(
+        err instanceof Error ? err.message : "Unable to load people."
+      );
     } finally {
       setLoading(false);
     }
@@ -87,7 +114,7 @@ export default function FollowPage() {
 
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        const location = {
+        const location: LocationCoords = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         };
@@ -105,10 +132,11 @@ export default function FollowPage() {
     );
   }
 
-  async function toggleFollow(personId) {
+  async function toggleFollow(personId: string) {
     if (!me || busyFollowId) return;
 
     setBusyFollowId(personId);
+
     const alreadyFollowing = following.includes(personId);
 
     try {
@@ -136,9 +164,11 @@ export default function FollowPage() {
 
         setFollowing((current) => [...current, personId]);
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Follow error:", err);
-      alert(err.message || "Unable to update follow.");
+      alert(
+        err instanceof Error ? err.message : "Unable to update follow."
+      );
     } finally {
       setBusyFollowId(null);
     }
@@ -151,8 +181,6 @@ export default function FollowPage() {
     const matchesSearch =
       name.toLowerCase().includes(search.toLowerCase()) ||
       username.toLowerCase().includes(search.toLowerCase());
-
-    if (tab === "Groups") return false;
 
     return matchesSearch;
   });
@@ -184,8 +212,11 @@ export default function FollowPage() {
           <button
             key={item}
             onClick={() => {
-              if (item === "Nearby") findNearby();
-              else setTab(item);
+              if (item === "Nearby") {
+                findNearby();
+              } else {
+                setTab(item);
+              }
             }}
             style={{
               ...styles.tab,
@@ -249,7 +280,9 @@ export default function FollowPage() {
         <section style={styles.peopleSection}>
           <div style={styles.sectionHeader}>
             <h2 style={styles.sectionTitle}>
-              {tab === "Nearby" ? "Nearby people" : "People you may know"}
+              {tab === "Nearby"
+                ? "Nearby people"
+                : "People you may know"}
             </h2>
             <span style={styles.count}>{filteredPeople.length}</span>
           </div>
@@ -261,7 +294,7 @@ export default function FollowPage() {
               <p style={styles.error}>{error}</p>
               <button
                 style={styles.locationButton}
-                onClick={() => loadPeople()}
+                onClick={() => void loadPeople()}
               >
                 Try again
               </button>
@@ -319,7 +352,7 @@ export default function FollowPage() {
                     </Link>
 
                     <button
-                      onClick={() => toggleFollow(person.id)}
+                      onClick={() => void toggleFollow(person.id)}
                       disabled={busyFollowId === person.id}
                       style={{
                         ...styles.followButton,
