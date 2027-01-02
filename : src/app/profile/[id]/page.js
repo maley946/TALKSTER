@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -128,13 +127,18 @@ export default function PublicProfilePage() {
   if (!profile) {
     return (
       <main style={styles.page}>
-        <Link href="/follow" style={styles.backLink}>← Back to Follow</Link>
-        <div style={styles.empty}>This profile could not be found.</div>
+        <Link href="/follow" style={styles.backLink}>
+          ← Back to Follow
+        </Link>
+        <div style={styles.empty}>
+          This profile could not be found.
+        </div>
       </main>
     );
   }
 
   const isOwnProfile = me?.id === id;
+
   const name =
     profile.name || profile.full_name || profile.username || "User";
 
@@ -144,6 +148,7 @@ export default function PublicProfilePage() {
     profile.profile_pic ||
     "";
 
+  const cover = profile.cover_url || "";
   const bio = profile.bio || "";
   const username = profile.username || "";
 
@@ -153,7 +158,9 @@ export default function PublicProfilePage() {
         <button onClick={() => router.back()} style={styles.backButton}>
           ←
         </button>
+
         <strong>Profile</strong>
+
         <button
           onClick={() => router.push("/")}
           style={styles.homeButton}
@@ -163,14 +170,29 @@ export default function PublicProfilePage() {
       </header>
 
       <section style={styles.profileCard}>
-        <div style={styles.cover}>
-          <span style={styles.coverLabel}>TALK STER</span>
+        <div
+          style={{
+            ...styles.cover,
+            backgroundImage: cover
+              ? `url("${cover}")`
+              : "linear-gradient(120deg, #171b22, #3c434e)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          {!cover && (
+            <span style={styles.coverLabel}>TALK STER</span>
+          )}
         </div>
 
         <div style={styles.profileContent}>
           <div style={styles.profileTop}>
             {photo ? (
-              <img src={photo} alt={name} style={styles.avatar} />
+              <img
+                src={photo}
+                alt={name}
+                style={styles.avatar}
+              />
             ) : (
               <div style={styles.avatarFallback}>
                 {name.charAt(0).toUpperCase()}
@@ -178,7 +200,7 @@ export default function PublicProfilePage() {
             )}
 
             {isOwnProfile && (
-              <Link href="/profile" style={styles.editButton}>
+              <Link href="/profile/edit" style={styles.editButton}>
                 Edit profile
               </Link>
             )}
@@ -197,10 +219,12 @@ export default function PublicProfilePage() {
               <strong>{posts.length}</strong>
               <span>Posts</span>
             </div>
+
             <div style={styles.stat}>
               <strong>{followers}</strong>
               <span>Followers</span>
             </div>
+
             <div style={styles.stat}>
               <strong>{followingCount}</strong>
               <span>Following</span>
@@ -217,7 +241,11 @@ export default function PublicProfilePage() {
                   ...(following ? styles.followingButton : {}),
                 }}
               >
-                {busy ? "Please wait..." : following ? "Following" : "Follow"}
+                {busy
+                  ? "Please wait..."
+                  : following
+                  ? "Following"
+                  : "Follow"}
               </button>
 
               <button
@@ -310,11 +338,12 @@ const styles = {
     marginBottom: 18,
   },
   cover: {
-    height: 145,
-    background: "linear-gradient(120deg, #171b22, #3c434e)",
+    height: 165,
+    backgroundColor: "#252a32",
     display: "flex",
     alignItems: "flex-end",
     padding: 17,
+    boxSizing: "border-box",
   },
   coverLabel: {
     color: "#aeb5c0",
@@ -388,9 +417,6 @@ const styles = {
     flexDirection: "column",
     gap: 4,
   },
-  statStrong: {
-    fontSize: 18,
-  },
   actions: {
     display: "flex",
     gap: 10,
@@ -430,13 +456,6 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 17,
-  },
-  postsHeaderTitle: {
-    fontSize: 18,
-  },
-  postsHeaderSpan: {
-    color: "#8a919c",
-    fontSize: 12,
   },
   postGrid: {
     display: "grid",
