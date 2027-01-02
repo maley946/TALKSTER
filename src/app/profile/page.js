@@ -98,6 +98,8 @@ export default function MyProfilePage() {
     profile?.profile_pic ||
     "";
 
+  const cover = profile?.cover_url || "";
+
   const username = profile?.username
     ? `@${profile.username}`
     : profile?.email || "";
@@ -160,17 +162,38 @@ export default function MyProfilePage() {
 
         <strong style={styles.headerTitle}>My profile</strong>
 
-        <button
-          onClick={shareProfile}
-          style={styles.shareButton}
-        >
+        <button onClick={shareProfile} style={styles.shareButton}>
           Share
         </button>
       </header>
 
-      <section style={styles.cover}>
-        <span style={styles.coverBrand}>TALK STER</span>
-        <span style={styles.coverCaption}>YOUR SPACE. YOUR VOICE.</span>
+      <section
+        style={{
+          ...styles.cover,
+          ...(cover
+            ? {
+                backgroundImage: `url("${cover}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
+            : {}),
+        }}
+      >
+        {!cover && (
+          <>
+            <span style={styles.coverBrand}>TALK STER</span>
+            <span style={styles.coverCaption}>
+              YOUR SPACE. YOUR VOICE.
+            </span>
+          </>
+        )}
+
+        <button
+          style={styles.coverEdit}
+          onClick={() => router.push("/profile/edit")}
+        >
+          Edit cover
+        </button>
       </section>
 
       <section style={styles.profileCard}>
@@ -372,7 +395,8 @@ const styles = {
   },
 
   cover: {
-    height: "145px",
+    height: "180px",
+    position: "relative",
     background: "linear-gradient(125deg, #171a20, #353b46)",
     display: "flex",
     flexDirection: "column",
@@ -380,6 +404,7 @@ const styles = {
     alignItems: "center",
     gap: "8px",
     color: "#fff",
+    backgroundPosition: "center",
   },
 
   coverBrand: {
@@ -394,6 +419,20 @@ const styles = {
     color: "#b9bec7",
   },
 
+  coverEdit: {
+    position: "absolute",
+    right: "12px",
+    bottom: "12px",
+    padding: "9px 13px",
+    border: "none",
+    borderRadius: "8px",
+    background: "rgba(255,255,255,0.94)",
+    color: "#20242b",
+    fontSize: "12px",
+    fontWeight: "700",
+    cursor: "pointer",
+  },
+
   profileCard: {
     background: "#fff",
     padding: "0 20px 22px",
@@ -405,6 +444,7 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: "-43px",
+    position: "relative",
   },
 
   avatar: {
@@ -481,10 +521,6 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: "4px",
-  },
-
-  statStrong: {
-    fontSize: "18px",
   },
 
   actions: {
