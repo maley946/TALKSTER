@@ -11,6 +11,9 @@ export default function EditProfilePage() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -51,7 +54,29 @@ export default function EditProfilePage() {
 
     setUsername(data?.username || "");
     setBio(data?.bio || "");
+    setAvatarUrl(data?.avatar_url || "");
     setLoading(false);
+  }
+
+  function chooseAvatar(e) {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      alert("Choose a JPG, PNG or WebP image.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Your profile picture must be under 5MB.");
+      return;
+    }
+
+    setAvatarFile(file);
+
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
   }
 
   async function saveProfile(e) {
@@ -69,6 +94,33 @@ export default function EditProfilePage() {
       .replace(/^@/, "")
       .toLowerCase();
 
+    let finalAvatarUrl = avatarUrl;
+
+    if (avatarFile) {
+      const extension = avatarFile.name.split(".").pop()?.toLowerCase() || "jpg";
+      const filePath = `${userId}/${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, avatarFile, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: avatarFile.type,
+        });
+
+      if (uploadError) {
+        alert(uploadError.message);
+        setSaving(false);
+        return;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from("avatars")
+        .getPublicUrl(filePath);
+
+      finalAvatarUrl = publicData.publicUrl;
+    }
+
     const { error } = await supabase
       .from("profiles")
       .upsert(
@@ -77,6 +129,7 @@ export default function EditProfilePage() {
           name: name.trim(),
           username: cleanUsername,
           bio: bio.trim(),
+          avatar_url: finalAvatarUrl,
         },
         { onConflict: "id" }
       );
@@ -119,6 +172,36 @@ export default function EditProfilePage() {
         <div style={styles.heading}>
           <h1>Edit your details</h1>
           <p>Keep your TALK STER profile up to date.</p>
+        </div>
+
+        <div style={styles.avatarSection}>
+          <div style={styles.avatar}>
+            {(preview || avatarUrl) ? (
+              <img
+                src={preview || avatarUrl}
+                alt="Profile picture preview"
+                style={styles.avatarImage}
+              />
+            ) : (
+              <span style={styles.avatarPlaceholder}>
+                {name.trim().charAt(0).toUpperCase() || "?"}
+              </span>
+            )}
+          </div>
+
+          <label style={styles.photoButton}>
+            Change profile picture
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={chooseAvatar}
+              style={{ display: "none" }}
+            />
+          </label>
+
+          <p style={styles.photoHint}>
+            JPG, PNG or WebP · Maximum 5MB
+          </p>
         </div>
 
         <label style={styles.label}>
@@ -230,8 +313,46 @@ const styles = {
   heading: {
     marginBottom: 25,
   },
-  headingTitle: {
-    fontSize: 24,
+  avatarSection: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  avatar: {
+    width: 108,
+    height: 108,
+    borderRadius: "50%",
+    overflow: "hidden",
+    background: "#e4e7ec",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+  avatarPlaceholder: {
+    fontSize: 38,
+    fontWeight: 700,
+    color: "#596273",
+  },
+  photoButton: {
+    padding: "10px 16px",
+    border: "1px solid #dfe2e7",
+    borderRadius: 8,
+    background: "#fff",
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  photoHint: {
+    fontSize: 11,
+    color: "#858b95",
+    marginTop: 8,
   },
   label: {
     fontSize: 13,
